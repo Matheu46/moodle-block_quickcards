@@ -84,7 +84,7 @@ class sm2 {
         // Determine new interval and repetitions.
         if ($rating === self::RATING_AGAIN) {
             $newreps = 0;
-            $newinterval = 1;
+            $newinterval = 0;
         } else {
             if ($repetitions === 0) {
                 $newinterval = 1;

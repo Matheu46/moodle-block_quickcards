@@ -534,4 +534,37 @@ final class externallib_test extends advanced_testcase {
         $this->assertEquals(0, (int) $updated['courseid']);
         $this->assertEquals(0, (int) $DB->get_field('block_quickcards_decks', 'courseid', ['id' => $res1['id']]));
     }
+
+    /**
+     * Test that rating a card as Again keeps it immediately due if the user exits and returns.
+     */
+    public function test_submit_review_again_keeps_card_due(): void {
+        $this->resetAfterTest();
+
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+
+        $deck = create_deck::execute('Retry Deck', '', 0);
+        $card1 = create_card::execute($deck['id'], 'Hard Question', 'Hard Answer');
+        $card2 = create_card::execute($deck['id'], 'Easy Question', 'Easy Answer');
+
+        // User fails card1 (Again) and passes card2 (Good).
+        $res1 = submit_review::execute($card1['id'], sm2::RATING_AGAIN);
+        $this->assertEquals(0, $res1['repetitions']);
+        $this->assertEquals(0, $res1['intervaldays']);
+
+        $res2 = submit_review::execute($card2['id'], sm2::RATING_GOOD);
+        $this->assertEquals(1, $res2['repetitions']);
+        $this->assertEquals(1, $res2['intervaldays']);
+
+        // User exits session and comes back: card1 MUST still be due, card2 must NOT be due.
+        $due = \block_quickcards\manager::get_due_cards_for_study((int) $user->id, (int) $deck['id']);
+        $this->assertCount(1, $due);
+        $this->assertEquals($card1['id'], $due[0]['id']);
+
+        // Once the user finally passes card1 (Good), no cards remain due today.
+        submit_review::execute($card1['id'], sm2::RATING_GOOD);
+        $dueafter = \block_quickcards\manager::get_due_cards_for_study((int) $user->id, (int) $deck['id']);
+        $this->assertCount(0, $dueafter);
+    }
 }

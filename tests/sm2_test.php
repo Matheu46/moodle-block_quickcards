@@ -29,15 +29,15 @@ use advanced_testcase;
  */
 final class sm2_test extends advanced_testcase {
     /**
-     * Test first review when user fails the card (Again).
+     * Test first review when user fails the card (Again): card stays immediately due.
      */
     public function test_first_review_again(): void {
         $now = 1700000000;
         $res = sm2::calculate(2.50, 0, 0, sm2::RATING_AGAIN, $now);
 
         $this->assertEquals(0, $res['repetitions']);
-        $this->assertEquals(1, $res['intervaldays']);
-        $this->assertEquals($now + DAYSECS, $res['nextreview']);
+        $this->assertEquals(0, $res['intervaldays']);
+        $this->assertEquals($now, $res['nextreview']);
         $this->assertLessThan(2.50, $res['easefactor']);
     }
 

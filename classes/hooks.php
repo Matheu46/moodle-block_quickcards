@@ -39,6 +39,11 @@ class hooks {
             return;
         }
 
+        $showinusermenu = get_config('block_quickcards', 'showinusermenu');
+        if ($showinusermenu !== false && empty($showinusermenu)) {
+            return;
+        }
+
         if (!\block_quickcards\manager::can_access()) {
             return;
         }
@@ -47,7 +52,7 @@ class hooks {
         $title = get_string('mycards', 'block_quickcards');
 
         if (class_exists(link::class)) {
-            $item = new link($url, $title, null, new pix_icon('i/grades', $title));
+            $item = new link($url, $title, null);
             $hook->add_menu_item($item);
         } else if (method_exists($hook, 'add_navitem')) {
             $navitem = new \stdClass();

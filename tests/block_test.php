@@ -217,4 +217,33 @@ final class block_test extends advanced_testcase {
         $this->assertStringContainsString('data-action="quickcreate-deck"', $content->text);
         $this->assertStringContainsString('quickcreate-deck-modal-', $content->text);
     }
+
+    /**
+     * Test that the showinusermenu setting controls whether the user menu shortcut is added.
+     */
+    public function test_user_menu_shortcut_setting(): void {
+        if (!class_exists(\core_user\hook\extend_user_menu::class)) {
+            $this->markTestSkipped('core_user\\hook\\extend_user_menu is not available in this Moodle version.');
+        }
+
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+
+        // Enabled by default: shortcut is added.
+        $hookenabled = new \core_user\hook\extend_user_menu();
+        \block_quickcards\hooks::extend_user_menu($hookenabled);
+        $itemsenabled = method_exists($hookenabled, 'get_menu_items')
+            ? $hookenabled->get_menu_items()
+            : $hookenabled->get_navitems();
+        $this->assertNotEmpty($itemsenabled);
+
+        // Disabled via setting: shortcut is NOT added.
+        set_config('showinusermenu', 0, 'block_quickcards');
+        $hookdisabled = new \core_user\hook\extend_user_menu();
+        \block_quickcards\hooks::extend_user_menu($hookdisabled);
+        $itemsdisabled = method_exists($hookdisabled, 'get_menu_items')
+            ? $hookdisabled->get_menu_items()
+            : $hookdisabled->get_navitems();
+        $this->assertEmpty($itemsdisabled);
+    }
 }

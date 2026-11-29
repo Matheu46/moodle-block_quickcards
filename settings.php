@@ -35,6 +35,14 @@ if ($ADMIN->fulltree) {
         1
     ));
 
+    // Show or hide QuickCards shortcut in the user menu.
+    $settings->add(new admin_setting_configcheckbox(
+        'block_quickcards/showinusermenu',
+        get_string('setting_showinusermenu', 'block_quickcards'),
+        get_string('setting_showinusermenu_desc', 'block_quickcards'),
+        1
+    ));
+
     // Restrict access to specific cohorts (empty = all users with capability).
     $allcohorts = cohort_get_all_cohorts(0, 0);
     $cohortchoices = [];

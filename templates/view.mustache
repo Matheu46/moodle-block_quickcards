@@ -168,7 +168,7 @@
                         <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}} filterstatus, block_quickcards {{/str}}">
                             <button type="button" class="btn btn-outline-primary active" data-deck-filter="all">
                                 {{#str}} filterall, block_quickcards {{/str}}
-                                <span class="badge bg-secondary ms-1" id="deck-filter-count-all">{{totaldecks}}</span>
+                                <span class="badge bg-white text-dark ms-1" id="deck-filter-count-all">{{totaldecks}}</span>
                             </button>
                             <button type="button" class="btn btn-outline-warning" data-deck-filter="due">
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"></i>{{#str}} withduecards, block_quickcards {{/str}}
@@ -209,18 +209,18 @@
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                         <li>
                                             <a class="dropdown-item" href="#" data-action="quickcards-edit-deck" data-bs-toggle="modal" data-bs-target="#quickcards-deck-modal" data-id="{{id}}" data-name="{{rawname}}" data-description="{{rawdescription}}" data-courseid="{{courseid}}">
-                                                <i class="fa fa-pencil me-2 text-primary" aria-hidden="true"></i> {{#str}} editdeck, block_quickcards {{/str}}
+                                                <i class="fa fa-pencil me-2" aria-hidden="true"></i> {{#str}} editdeck, block_quickcards {{/str}}
                                             </a>
                                         </li>
                                         {{#hascards}}
                                         <li>
                                             <a class="dropdown-item" href="#" data-action="quickcards-export-deck" data-bs-toggle="modal" data-bs-target="#quickcards-export-modal" data-id="{{id}}" data-name="{{rawname}}">
-                                                <i class="fa fa-download me-2 text-info" aria-hidden="true"></i> {{#str}} exportdeck, block_quickcards {{/str}}
+                                                <i class="fa fa-download me-2" aria-hidden="true"></i> {{#str}} exportdeck, block_quickcards {{/str}}
                                             </a>
                                         </li>
                                         <li>
                                             <a class="dropdown-item" href="#" data-action="quickcards-reset-deck" data-id="{{id}}" data-name="{{rawname}}">
-                                                <i class="fa fa-refresh me-2 text-warning" aria-hidden="true"></i> {{#str}} resetprogress, block_quickcards {{/str}}
+                                                <i class="fa fa-refresh me-2" aria-hidden="true"></i> {{#str}} resetprogress, block_quickcards {{/str}}
                                             </a>
                                         </li>
                                         {{/hascards}}

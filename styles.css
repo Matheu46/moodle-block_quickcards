@@ -4,7 +4,7 @@
 
 .block_quickcards .block-quickcards-content .quickcards-deck-list .list-group-item {
     background: transparent;
-    border-color: rgba(0, 0, 0, 0.08);
+    border-color: var(--bs-border-color, rgba(0, 0, 0, 0.08));
 }
 
 .block_quickcards .block-quickcards-content .alert {
@@ -14,12 +14,11 @@
 /* QuickCards Views & Interactive Modals */
 .quickcards-dashboard .border-dashed,
 .quickcards-deck-view .border-dashed {
-    border: 2px dashed #dee2e6;
-    background-color: #f8f9fa;
+    border: 2px dashed var(--bs-border-color, #dee2e6);
 }
 
 .quickcards-dashboard .card-title a:hover {
-    color: var(--primary);
+    color: var(--bs-primary, var(--primary));
 }
 
 .quickcards-dashboard .dropdown .btn-icon {
@@ -29,7 +28,7 @@
 }
 
 .quickcards-dashboard .dropdown .btn-icon:hover {
-    background-color: rgba(0, 0, 0, 0.05);
+    background-color: var(--bs-tertiary-bg, rgba(0, 0, 0, 0.05));
 }
 
 .quickcards-deck-view .border-start-4 {

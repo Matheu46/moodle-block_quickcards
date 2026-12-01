@@ -73,7 +73,7 @@
 }}
 <div class="quickcards-deck-view container-fluid px-0">
     <!-- Deck Header Banner -->
-    <div class="card border-0 shadow-sm bg-light mb-4">
+    <div class="card border-0 shadow-sm bg-body-tertiary mb-4">
         <div class="card-body p-4">
             <div class="d-flex flex-column flex-lg-row justify-content-between align-items-start align-items-lg-center gap-3">
                 <div class="flex-grow-1 me-lg-3" style="min-width: 0;">
@@ -83,13 +83,13 @@
                         </a>
                         <h2 class="h3 mb-0 text-break">{{#deck.name}}{{deck.name}}{{/deck.name}}{{^deck.name}}{{#str}} deck, block_quickcards {{/str}}{{/deck.name}}</h2>
                         {{#deck.hascourse}}
-                            <span class="badge text-bg-light border text-truncate" style="max-width: 250px;">
+                            <span class="badge bg-body-secondary text-body border text-truncate" style="max-width: 250px;">
                                 <i class="fa fa-graduation-cap me-1" aria-hidden="true"></i> {{deck.coursename}}
                             </span>
                         {{/deck.hascourse}}
                     </div>
                     {{#deck.description}}
-                        <div class="text-muted small mt-2">
+                        <div class="text-body-secondary small mt-2">
                             {{{deck.description}}}
                         </div>
                     {{/deck.description}}
@@ -146,7 +146,7 @@
 
     <!-- Cards List Section -->
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h4 class="h5 mb-0 text-muted">
+        <h4 class="h5 mb-0 text-body-secondary">
             <i class="fa fa-clone me-2" aria-hidden="true"></i>{{#str}} cards, block_quickcards {{/str}} ({{deck.totalcards}})
         </h4>
         {{#deck.hasdue}}
@@ -158,13 +158,13 @@
 
     {{#deck.hascards}}
         <!-- Search and Filter Bar -->
-        <div class="card border-0 shadow-sm bg-light mb-4">
+        <div class="card border-0 shadow-sm bg-body-tertiary mb-4">
             <div class="card-body p-3">
                 <div class="row g-2 align-items-center">
                     <!-- Text Search Input -->
                     <div class="col-12 col-md-6 col-lg-5">
                         <div class="input-group">
-                            <span class="input-group-text bg-white border-end-0 text-muted">
+                            <span class="input-group-text bg-body border-end-0 text-body-secondary">
                                 <i class="fa fa-search" aria-hidden="true"></i>
                             </span>
                             <input type="search"
@@ -187,7 +187,7 @@
                         <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}} filterstatus, block_quickcards {{/str}}">
                             <button type="button" class="btn btn-outline-primary {{#statusall}}active{{/statusall}}" data-filter="all">
                                 {{#str}} filterall, block_quickcards {{/str}}
-                                <span class="badge bg-white text-dark ms-1" id="filter-count-all">{{deck.totalcards}}</span>
+                                <span class="badge bg-body text-body border ms-1" id="filter-count-all">{{deck.totalcards}}</span>
                             </button>
                             <button type="button" class="btn btn-outline-warning {{#statusdue}}active{{/statusdue}}" data-filter="due">
                                 <i class="fa fa-clock-o me-1" aria-hidden="true"></i>{{#str}} filterdue, block_quickcards {{/str}}
@@ -206,7 +206,7 @@
                 </div>
 
                 <!-- Active Filter & Results Count bar -->
-                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small text-muted">
+                <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top small">
                     <span id="quickcards-cards-count-info">
                         {{#showingcounttext}}{{showingcounttext}}{{/showingcounttext}}{{^showingcounttext}}{{deck.totalcards}} {{#str}} cards, block_quickcards {{/str}}{{/showingcounttext}}
                     </span>
@@ -230,7 +230,7 @@
                      data-is-new="{{#isnew}}1{{/isnew}}{{^isnew}}0{{/isnew}}"
                      data-is-learned="{{#islearned}}1{{/islearned}}{{^islearned}}0{{/islearned}}">
                     <div class="card h-100 shadow-sm border {{#isdue}}border-warning{{/isdue}}">
-                        <div class="card-header bg-white d-flex justify-content-between align-items-center py-2">
+                        <div class="card-header bg-body d-flex justify-content-between align-items-center py-2">
                             <div>
                                 {{#isnew}}
                                     <span class="badge text-bg-info">
@@ -244,12 +244,12 @@
                                 {{/isdue}}
                                 {{^isdue}}
                                     {{^isnew}}
-                                        <span class="badge text-bg-light border text-muted">
+                                        <span class="badge bg-body-secondary text-body border">
                                             <i class="fa fa-calendar me-1" aria-hidden="true"></i> {{nextreviewhuman}}
                                         </span>
                                     {{/isnew}}
                                 {{/isdue}}
-                                <span class="badge text-bg-light border text-muted ms-1" title="{{#str}} repetitions, block_quickcards {{/str}}">
+                                <span class="badge bg-body-secondary text-body border ms-1" title="{{#str}} repetitions, block_quickcards {{/str}}">
                                     {{repetitions}}x
                                 </span>
                             </div>
@@ -268,19 +268,19 @@
                         <div class="card-body">
                             <!-- Question Front -->
                             <div class="mb-3">
-                                <div class="text-uppercase small fw-bold text-muted mb-1">
+                                <div class="text-uppercase small fw-bold mb-1">
                                     <i class="fa fa-question-circle me-1 text-primary" aria-hidden="true"></i> {{#str}} question, block_quickcards {{/str}}
                                 </div>
-                                <div class="p-2 rounded bg-light border-start border-4 border-primary">
+                                <div class="p-2 rounded bg-body-tertiary border-start border-4 border-primary">
                                     {{{question}}}
                                 </div>
                             </div>
                             <!-- Answer Back -->
                             <div>
-                                <div class="text-uppercase small fw-bold text-muted mb-1">
+                                <div class="text-uppercase small fw-bold mb-1">
                                     <i class="fa fa-check-circle me-1 text-success" aria-hidden="true"></i> {{#str}} answer, block_quickcards {{/str}}
                                 </div>
-                                <div class="p-2 rounded bg-light border-start border-4 border-success">
+                                <div class="p-2 rounded bg-body-tertiary border-start border-4 border-success">
                                     {{{answer}}}
                                 </div>
                             </div>
@@ -298,11 +298,11 @@
         <!-- Empty Search State -->
         <div id="quickcards-no-search-results" class="card text-center py-5 border-dashed shadow-sm {{#deck.hasfilteredcards}}d-none{{/deck.hasfilteredcards}} mt-3">
             <div class="card-body">
-                <div class="mb-3 text-muted">
+                <div class="mb-3 text-body-secondary">
                     <i class="fa fa-search fa-3x" aria-hidden="true"></i>
                 </div>
                 <h5 class="card-title">{{#str}} nocardsfound, block_quickcards {{/str}}</h5>
-                <p class="card-text text-muted small">
+                <p class="card-text text-body-secondary small">
                     {{#str}} trydifferentsearch, block_quickcards {{/str}}
                 </p>
                 <button type="button" class="btn btn-outline-primary btn-sm mt-2" id="quickcards-empty-clear-btn">
@@ -319,7 +319,7 @@
                     <i class="fa fa-file-text-o fa-4x" aria-hidden="true"></i>
                 </div>
                 <h4 class="card-title">{{#str}} nocards, block_quickcards {{/str}}</h4>
-                <p class="card-text text-muted mx-auto" style="max-width: 500px;">
+                <p class="card-text text-body-secondary mx-auto" style="max-width: 500px;">
                     {{#str}} nocardsdesc, block_quickcards {{/str}}
                 </p>
                 <button type="button" class="btn btn-primary mt-2" data-action="quickcards-create-card" data-bs-toggle="modal" data-bs-target="#quickcards-card-modal" data-deckid="{{deck.id}}">
@@ -348,7 +348,7 @@
                             <i class="fa fa-question-circle text-primary me-1" aria-hidden="true"></i> {{#str}} question, block_quickcards {{/str}} <span class="text-danger">*</span>
                         </label>
                         <textarea class="form-control" id="quickcards-card-question" rows="4" required placeholder="{{#str}} cardfront_placeholder, block_quickcards {{/str}}"></textarea>
-                        <div class="form-text text-muted">{{#str}} question_help, block_quickcards {{/str}}</div>
+                        <div class="form-text text-body-secondary">{{#str}} question_help, block_quickcards {{/str}}</div>
                     </div>
 
                     <div class="mb-3">
@@ -356,7 +356,7 @@
                             <i class="fa fa-check-circle text-success me-1" aria-hidden="true"></i> {{#str}} answer, block_quickcards {{/str}} <span class="text-danger">*</span>
                         </label>
                         <textarea class="form-control" id="quickcards-card-answer" rows="4" required placeholder="{{#str}} cardback_placeholder, block_quickcards {{/str}}"></textarea>
-                        <div class="form-text text-muted">{{#str}} answer_help, block_quickcards {{/str}}</div>
+                        <div class="form-text text-body-secondary">{{#str}} answer_help, block_quickcards {{/str}}</div>
                     </div>
                 </div>
                 <div class="modal-footer">

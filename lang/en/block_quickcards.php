@@ -144,6 +144,7 @@ $string['nodeckname'] = 'The export file does not contain a valid deck name.';
 $string['nodecks'] = 'You have not created any decks yet.';
 $string['nodecksdesc'] = 'Flashcard decks help you organize concepts and study with active recall. Create your first deck to get started!';
 $string['nodecksfound'] = 'No decks match your search or filter.';
+$string['nodeckselected'] = 'Please select a deck.';
 $string['noduecards'] = 'Great job! You have no cards due for review right now.';
 $string['nofileorcard'] = 'The export file does not contain any cards.';
 $string['notargetdecks'] = 'You have no other decks to move this card to.';

@@ -1,6 +1,9 @@
 # QuickCards (`block_quickcards`)
 
-QuickCards is a comprehensive spaced repetition flashcard plugin for Moodle 4.x and 5.x built directly as a Moodle Block. It combines an interactive Dashboard and course block with dedicated views for deck management, study sessions based on the SuperMemo SM-2 algorithm, and import/export capabilities.
+QuickCards is a spaced repetition flashcard block for Moodle 4.4+ and 5.x that helps students build and review personal study decks directly inside their Dashboard and courses.
+
+- **What students can do:** Create and organize personal flashcard decks, pin any deck to one or more course blocks for quick access, add cards on the fly via a Quick Add modal without leaving the page, study due cards in keyboard-friendly active-recall sessions scheduled by the SuperMemo SM-2 algorithm, and share or migrate decks via JSON and Anki/Quizlet CSV/TSV import and export.
+- **What teachers and administrators can do:** Place the QuickCards block on course pages or the Default Dashboard, restrict access by cohorts, toggle the user menu shortcut, and rely on Moodle's course backup and restore (`backup/moodle2`) to preserve course-pinned decks.
 
 ---
 
@@ -15,10 +18,11 @@ QuickCards is a comprehensive spaced repetition flashcard plugin for Moodle 4.x 
   - **Easy** (Rating 5): Extended interval jump with increased ease factor.
 - **Smart Progress Tracking**: Tracks repetitions, ease factor, review intervals, and next review dates per card and user.
 
-### 🎯 Context-Aware Moodle Block
-- **Dashboard (`/my`)**: Displays today's due cards count, decks needing immediate review, and global flashcard statistics.
-- **Course Pages**: Automatically filters and highlights decks linked to the current enrolled course.
-- **Quick Add Flashcard Modal**: Create cards on the fly without leaving the current course or dashboard page via AJAX (`core/ajax` + `block_quickcards_create_card`).
+### 🎯 Context-Aware Moodle Block (Quick Shortcut)
+The block works as a lightweight, context-aware shortcut to your flashcards, while full deck management lives in the dedicated pages (`view.php` and `deck.php`):
+- **Dashboard (`/my`)**: Displays today's due cards count, decks needing immediate review, and quick access to study or open the full dashboard.
+- **Course Pages**: Displays the decks pinned by the student to the current course, with a **Pin decks** modal to choose which personal decks appear in that course (the same deck can be pinned across multiple courses).
+- **Quick Add & Quick Create Modals**: Create cards or new decks on the fly without leaving the current course or dashboard page via AJAX (`core/ajax`).
 
 ### 📖 Distraction-Free Study Session (`study.php`)
 - **Keyboard Shortcuts**:
@@ -27,7 +31,7 @@ QuickCards is a comprehensive spaced repetition flashcard plugin for Moodle 4.x 
 - **Session Summary**: Real-time progress bar, remaining cards counter, and completion screen.
 
 ### 🗂️ Deck & Card Management (`view.php` & `deck.php`)
-- **Deck Organizer**: Create, edit, and organize decks linked to specific courses or as general study decks.
+- **Deck Organizer**: Create, edit, and manage all your personal study decks in a clean, unified dashboard.
 - **Card Explorer**: Filter cards by status (*All*, *Due Today*, *New*, *Learned*) and perform instant live search.
 - **Deck Actions**: Rename, edit descriptions, reset study progress, or delete decks.
 

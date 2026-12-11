@@ -779,20 +779,20 @@ final class export_import_test extends advanced_testcase {
             'cards' => [['question' => 'Q1', 'answer' => 'A1']],
         ]);
 
-        // Unenrolled courseid is neutralized to 0 in JSON import.
+        // Unenrolled courseid is neutralized (not pinned) in JSON import.
         $resjson = import_deck::execute($json, (int) $unenrolledcourse->id, false);
-        $this->assertEquals(0, (int) $DB->get_field('block_quickcards_decks', 'courseid', ['id' => $resjson['deckid']]));
+        $this->assertFalse($DB->record_exists('block_quickcards_deck_courses', ['deckid' => $resjson['deckid']]));
 
-        // Enrolled courseid is preserved in CSV import.
+        // Enrolled courseid pins the deck in CSV import.
         $rescsvok = import_csv::execute('CSV Enrolled', "Q1\tA1", (int) $enrolledcourse->id, 'tab');
-        $this->assertEquals(
-            (int) $enrolledcourse->id,
-            (int) $DB->get_field('block_quickcards_decks', 'courseid', ['id' => $rescsvok['deckid']])
-        );
+        $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $rescsvok['deckid'],
+            'courseid' => (int) $enrolledcourse->id,
+        ]));
 
-        // Unenrolled courseid is neutralized to 0 in CSV import.
+        // Unenrolled courseid is neutralized (not pinned) in CSV import.
         $rescsvblocked = import_csv::execute('CSV Unenrolled', "Q1\tA1", (int) $unenrolledcourse->id, 'tab');
-        $this->assertEquals(0, (int) $DB->get_field('block_quickcards_decks', 'courseid', ['id' => $rescsvblocked['deckid']]));
+        $this->assertFalse($DB->record_exists('block_quickcards_deck_courses', ['deckid' => $rescsvblocked['deckid']]));
     }
 
     /**

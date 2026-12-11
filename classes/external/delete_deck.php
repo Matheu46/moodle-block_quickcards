@@ -79,6 +79,9 @@ class delete_deck extends external_api {
             $DB->delete_records_select('block_quickcards_reviews', "cardid $insql", $inparams);
         }
 
+        // Delete course pins for this deck.
+        $DB->delete_records('block_quickcards_deck_courses', ['deckid' => $deck->id]);
+
         // Delete cards in this deck.
         $DB->delete_records('block_quickcards_cards', ['deckid' => $deck->id, 'userid' => $USER->id]);
 

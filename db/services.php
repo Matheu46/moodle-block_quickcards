@@ -113,4 +113,12 @@ $functions = [
         'ajax' => true,
         'loginrequired' => true,
     ],
+    'block_quickcards_set_course_decks' => [
+        'classname' => 'block_quickcards\\external\\set_course_decks',
+        'methodname' => 'execute',
+        'description' => 'Set which user-owned decks are pinned to a specific course block.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+    ],
 ];

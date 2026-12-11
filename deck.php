@@ -77,7 +77,6 @@ $PAGE->navbar->add(
 );
 $PAGE->navbar->add($deck['name']);
 
-$courses = \block_quickcards\manager::get_user_courses_options($USER->id);
 $otherdecks = \block_quickcards\manager::get_user_other_decks($USER->id, $deckid);
 $pagingbar = ($deck['filteredcount'] > $perpage)
     ? $OUTPUT->paging_bar($deck['filteredcount'], $page, $perpage, $baseurl)
@@ -85,8 +84,6 @@ $pagingbar = ($deck['filteredcount'] > $perpage)
 
 $templatecontext = [
     'deck' => $deck,
-    'courses' => $courses,
-    'hascourses' => !empty($courses),
     'otherdecks' => $otherdecks,
     'hasotherdecks' => !empty($otherdecks),
     'userdecks' => [

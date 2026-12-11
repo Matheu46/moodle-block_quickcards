@@ -30,30 +30,16 @@
         "totaldecks": 2,
         "totalcards": 20,
         "studyallurl": "https://example.com/blocks/quickcards/study.php",
-        "courses": [
-            {
-                "id": 0,
-                "fullname": "All courses",
-                "selected": true
-            },
-            {
-                "id": 2,
-                "fullname": "Web Development",
-                "selected": false
-            }
-        ],
         "decks": [
             {
                 "id": 1,
                 "name": "JavaScript Fundamentals",
                 "description": "Essential syntax and functions.",
-                "hascourse": true,
-                "coursename": "Web Development",
-                "cardcount": 10,
+                "totalcards": 10,
                 "duecount": 3,
                 "hasdue": true,
                 "hascards": true,
-                "viewurl": "https://example.com/blocks/quickcards/deck.php?id=1",
+                "deckurl": "https://example.com/blocks/quickcards/deck.php?id=1",
                 "studyurl": "https://example.com/blocks/quickcards/study.php?deckid=1"
             }
         ],
@@ -151,20 +137,8 @@
                         </div>
                     </div>
 
-                    <!-- Course Filter Dropdown & Due Only button -->
+                    <!-- Due Only button -->
                     <div class="col-12 col-md-6 col-lg-7 d-flex flex-wrap gap-2 justify-content-md-end align-items-center">
-                        {{#hascourses}}
-                            <div class="d-flex align-items-center">
-                                <select id="quickcards-filter-deck-course" class="form-select form-select-sm" aria-label="{{#str}} filtercourse, block_quickcards {{/str}}">
-                                    <option value="all">{{#str}} allcourses, block_quickcards {{/str}}</option>
-                                    <option value="general">{{#str}} generaldeck, block_quickcards {{/str}}</option>
-                                    {{#courses}}
-                                        <option value="{{id}}">{{fullname}}</option>
-                                    {{/courses}}
-                                </select>
-                            </div>
-                        {{/hascourses}}
-
                         <div class="btn-group btn-group-sm" role="group" aria-label="{{#str}} filterstatus, block_quickcards {{/str}}">
                             <button type="button" class="btn btn-outline-primary active" data-deck-filter="all">
                                 {{#str}} filterall, block_quickcards {{/str}}
@@ -194,7 +168,6 @@
                 <div class="col quickcards-deck-item"
                      id="deck-card-{{id}}"
                      data-deck-id="{{id}}"
-                     data-course-id="{{courseid}}"
                      data-has-due="{{#hasdue}}1{{/hasdue}}{{^hasdue}}0{{/hasdue}}">
                     <div class="card h-100 shadow-sm border">
                         <div class="card-body d-flex flex-column">
@@ -208,7 +181,7 @@
                                     </button>
                                     <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                                         <li>
-                                            <a class="dropdown-item" href="#" data-action="quickcards-edit-deck" data-bs-toggle="modal" data-bs-target="#quickcards-deck-modal" data-id="{{id}}" data-name="{{rawname}}" data-description="{{rawdescription}}" data-courseid="{{courseid}}">
+                                            <a class="dropdown-item" href="#" data-action="quickcards-edit-deck" data-bs-toggle="modal" data-bs-target="#quickcards-deck-modal" data-id="{{id}}" data-name="{{rawname}}" data-description="{{rawdescription}}">
                                                 <i class="fa fa-pencil me-2" aria-hidden="true"></i> {{#str}} editdeck, block_quickcards {{/str}}
                                             </a>
                                         </li>
@@ -233,14 +206,6 @@
                                     </ul>
                                 </div>
                             </div>
-
-                            {{#hascourse}}
-                                <div class="mb-2">
-                                    <span class="badge bg-body-secondary text-body border text-truncate d-inline-block" style="max-width: 100%;">
-                                        <i class="fa fa-graduation-cap me-1" aria-hidden="true"></i> {{coursename}}
-                                    </span>
-                                </div>
-                            {{/hascourse}}
 
                             {{#description}}
                                 <div class="card-text text-body-secondary small mb-3 flex-grow-1" style="max-height: 4.5em; overflow: hidden; text-overflow: ellipsis;">
@@ -342,16 +307,6 @@
                     <div class="mb-3">
                         <label for="quickcards-deck-description" class="form-label fw-bold">{{#str}} deckdescription, block_quickcards {{/str}}</label>
                         <textarea class="form-control" id="quickcards-deck-description" rows="3" placeholder="{{#str}} deckdescription_placeholder, block_quickcards {{/str}}"></textarea>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="quickcards-deck-course" class="form-label fw-bold">{{#str}} coursedeck, block_quickcards {{/str}}</label>
-                        <select class="form-select" id="quickcards-deck-course">
-                            <option value="0">{{#str}} generaldeck, block_quickcards {{/str}}</option>
-                            {{#courses}}
-                                <option value="{{id}}">{{fullname}}</option>
-                            {{/courses}}
-                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">

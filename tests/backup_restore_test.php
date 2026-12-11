@@ -132,10 +132,10 @@ final class backup_restore_test extends advanced_testcase {
 
         $newcourseid = $this->backup_and_restore_course((int) $course->id, true);
 
-        // Verify restored course has the course-scoped deck mapped to the new course ID.
-        $restoreddecks = array_values($DB->get_records('block_quickcards_decks', ['courseid' => $newcourseid]));
-        $this->assertCount(1, $restoreddecks);
-        $restoreddeck = $restoreddecks[0];
+        // Verify restored course has the pinned deck mapped to the new course ID.
+        $restoredpins = array_values($DB->get_records('block_quickcards_deck_courses', ['courseid' => $newcourseid]));
+        $this->assertCount(1, $restoredpins);
+        $restoreddeck = $DB->get_record('block_quickcards_decks', ['id' => $restoredpins[0]->deckid], '*', MUST_EXIST);
         $this->assertEquals((int) $student->id, (int) $restoreddeck->userid);
         $this->assertEquals('Biology Course Deck', $restoreddeck->name);
         $this->assertEquals('Course-scoped notes', $restoreddeck->description);
@@ -159,8 +159,11 @@ final class backup_restore_test extends advanced_testcase {
         $this->assertEquals($rev1['intervaldays'], (int) $restoredreview->intervaldays);
         $this->assertEqualsWithDelta($rev1['easefactor'], (float) $restoredreview->easefactor, 0.01);
 
-        // Verify general deck (courseid = 0) was NOT duplicated.
-        $this->assertEquals(1, $DB->count_records('block_quickcards_decks', ['courseid' => 0, 'userid' => $student->id]));
+        // Verify unpinned personal deck was NOT duplicated (total decks for student: 1 original pinned, 1 personal, 1 restored).
+        $this->assertEquals(1, $DB->count_records('block_quickcards_decks', [
+            'name' => 'Personal General Deck',
+            'userid' => $student->id,
+        ]));
     }
 
     /**
@@ -182,6 +185,6 @@ final class backup_restore_test extends advanced_testcase {
         $newcourseid = $this->backup_and_restore_course((int) $course->id, false);
 
         // No user decks should be restored into the new course when userinfo is disabled.
-        $this->assertEquals(0, $DB->count_records('block_quickcards_decks', ['courseid' => $newcourseid]));
+        $this->assertEquals(0, $DB->count_records('block_quickcards_deck_courses', ['courseid' => $newcourseid]));
     }
 }

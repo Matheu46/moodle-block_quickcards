@@ -95,7 +95,6 @@ final class block_test extends advanced_testcase {
             'userid' => $user->id,
             'name' => 'Biologia Celular',
             'description' => 'Conceitos de Citologia',
-            'courseid' => 0,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
@@ -126,16 +125,19 @@ final class block_test extends advanced_testcase {
             'userid' => $user->id,
             'name' => 'Baralho do Curso',
             'description' => 'Flashcards deste curso',
-            'courseid' => $course->id,
             'timecreated' => $now,
             'timemodified' => $now,
+        ]);
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $coursedeckid,
+            'courseid' => $course->id,
+            'timecreated' => $now,
         ]);
 
         $otherdeckid = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => $user->id,
             'name' => 'Baralho Geral',
             'description' => 'Outros assuntos',
-            'courseid' => 0,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
@@ -153,6 +155,7 @@ final class block_test extends advanced_testcase {
         $this->assertStringContainsString('Baralho do Curso', $content->text);
         $this->assertStringNotContainsString('data-deck-id="' . $otherdeckid . '"', $content->text);
         $this->assertStringContainsString('value="' . $coursedeckid . '" selected', $content->text);
+        $this->assertStringContainsString('data-action="quickpin-decks"', $content->text);
     }
 
     /**
@@ -165,13 +168,12 @@ final class block_test extends advanced_testcase {
         $course = $this->getDataGenerator()->create_course();
         $this->setUser($user);
 
-        // User has a general deck, but none in this course.
+        // User has a general deck, but none pinned in this course.
         $now = time();
         $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => $user->id,
             'name' => 'Baralho Geral',
             'description' => 'Outros assuntos',
-            'courseid' => 0,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);

@@ -62,12 +62,17 @@ class restore_quickcards_block_structure_step extends restore_structure_step {
         }
 
         $data->userid = $newuserid;
-        $data->courseid = (int) $this->task->get_courseid();
         $data->timecreated = $this->apply_date_offset($data->timecreated);
         $data->timemodified = $this->apply_date_offset($data->timemodified);
 
-        $newitemid = $DB->insert_record('block_quickcards_decks', $data);
+        $newitemid = (int) $DB->insert_record('block_quickcards_decks', $data);
         $this->set_mapping('quickcards_deck', $oldid, $newitemid);
+
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $newitemid,
+            'courseid' => (int) $this->task->get_courseid(),
+            'timecreated' => $data->timecreated,
+        ]);
     }
 
     /**

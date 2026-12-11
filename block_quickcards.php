@@ -102,21 +102,21 @@ class block_quickcards extends block_base {
 
         $stats = \block_quickcards\manager::get_user_stats($userid);
         $alluserdecks = \block_quickcards\manager::get_user_decks($userid);
+        $pinnedids = $iscourse ? \block_quickcards\manager::get_course_deck_ids($userid, $courseid) : [];
 
         $displaydecks = [];
         $deckoptions = [];
         foreach ($alluserdecks as $deck) {
-            $iscurrent = ($iscourse && (int) $deck['courseid'] === $courseid);
+            $ispinned = ($iscourse && in_array((int) $deck['id'], $pinnedids, true));
             $deckoptions[] = [
                 'id' => (int) $deck['id'],
                 'name' => $deck['name'],
-                'coursename' => $deck['coursename'] ?? '',
-                'hascourse' => !empty($deck['hascourse']),
-                'iscurrentcourse' => $iscurrent,
+                'ispinned' => $ispinned,
+                'iscurrentcourse' => $ispinned,
             ];
 
             if ($iscourse) {
-                if ((int) $deck['courseid'] === $courseid) {
+                if ($ispinned) {
                     $displaydecks[] = $deck;
                 }
             } else if (!empty($deck['hasdue'])) {
@@ -129,9 +129,6 @@ class block_quickcards extends block_base {
         }
 
         $mainurl = new moodle_url('/blocks/quickcards/view.php');
-        if ($iscourse) {
-            $mainurl->param('courseid', $courseid);
-        }
 
         $uniqid = \html_writer::random_id('quickcards_');
 
@@ -146,7 +143,6 @@ class block_quickcards extends block_base {
             'hasdecks' => !empty($displaydecks),
             'decks' => $displaydecks,
             'deckoptions' => $deckoptions,
-            'courses' => \block_quickcards\manager::get_user_courses_options($userid),
             'mainurl' => $mainurl->out(false),
             'hasanydecks' => !empty($alluserdecks),
         ];

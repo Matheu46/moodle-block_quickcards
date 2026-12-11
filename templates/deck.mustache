@@ -29,9 +29,6 @@
             "id": 1,
             "name": "JavaScript Fundamentals",
             "description": "Essential syntax and functions.",
-            "hascourse": true,
-            "coursename": "Web Development",
-            "courseid": 2,
             "totalcards": 10,
             "duecount": 3,
             "hasdue": true,
@@ -61,13 +58,6 @@
                 "name": "CSS Mastery",
                 "selected": false
             }
-        ],
-        "courses": [
-            {
-                "id": 2,
-                "fullname": "Web Development",
-                "selected": true
-            }
         ]
     }
 }}
@@ -82,11 +72,6 @@
                             <i class="fa fa-arrow-left" aria-hidden="true"></i>
                         </a>
                         <h2 class="h3 mb-0 text-break">{{#deck.name}}{{deck.name}}{{/deck.name}}{{^deck.name}}{{#str}} deck, block_quickcards {{/str}}{{/deck.name}}</h2>
-                        {{#deck.hascourse}}
-                            <span class="badge bg-body-secondary text-body border text-truncate" style="max-width: 250px;">
-                                <i class="fa fa-graduation-cap me-1" aria-hidden="true"></i> {{deck.coursename}}
-                            </span>
-                        {{/deck.hascourse}}
                     </div>
                     {{#deck.description}}
                         <div class="text-body-secondary small mt-2">
@@ -110,7 +95,7 @@
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end shadow-sm">
                             <li>
-                                <a class="dropdown-item" href="#" data-action="quickcards-edit-deck" data-bs-toggle="modal" data-bs-target="#quickcards-deck-modal" data-id="{{deck.id}}" data-name="{{deck.rawname}}" data-description="{{deck.rawdescription}}" data-courseid="{{deck.courseid}}">
+                                <a class="dropdown-item" href="#" data-action="quickcards-edit-deck" data-bs-toggle="modal" data-bs-target="#quickcards-deck-modal" data-id="{{deck.id}}" data-name="{{deck.rawname}}" data-description="{{deck.rawdescription}}">
                                     <i class="fa fa-pencil me-2" aria-hidden="true"></i> {{#str}} editdeck, block_quickcards {{/str}}
                                 </a>
                             </li>
@@ -390,16 +375,6 @@
                     <div class="mb-3">
                         <label for="quickcards-deck-description" class="form-label fw-bold">{{#str}} deckdescription, block_quickcards {{/str}}</label>
                         <textarea class="form-control" id="quickcards-deck-description" rows="3">{{deck.rawdescription}}</textarea>
-                    </div>
-
-                    <div class="mb-3">
-                        <label for="quickcards-deck-course" class="form-label fw-bold">{{#str}} coursedeck, block_quickcards {{/str}}</label>
-                        <select class="form-select" id="quickcards-deck-course">
-                            <option value="0">{{#str}} generaldeck, block_quickcards {{/str}}</option>
-                            {{#courses}}
-                                <option value="{{id}}">{{fullname}}</option>
-                            {{/courses}}
-                        </select>
                     </div>
                 </div>
                 <div class="modal-footer">

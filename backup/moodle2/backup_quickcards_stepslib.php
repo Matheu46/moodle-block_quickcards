@@ -12,7 +12,7 @@
 // GNU General Public License for more details.
 //
 // You should have received a copy of the GNU General Public License
-// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.s
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
  * Defines the complete QuickCards structure for course backups.
@@ -37,7 +37,6 @@ class backup_quickcards_block_structure_step extends backup_block_structure_step
         $decks = new backup_nested_element('decks');
         $deck = new backup_nested_element('deck', ['id'], [
             'userid',
-            'courseid',
             'name',
             'description',
             'timecreated',
@@ -77,7 +76,13 @@ class backup_quickcards_block_structure_step extends backup_block_structure_step
         $quickcards->set_source_array([(object) ['id' => $this->task->get_blockid()]]);
 
         if ($userinfo) {
-            $deck->set_source_table('block_quickcards_decks', ['courseid' => backup::VAR_COURSEID]);
+            $deck->set_source_sql(
+                'SELECT d.*
+                   FROM {block_quickcards_decks} d
+                   JOIN {block_quickcards_deck_courses} dc ON dc.deckid = d.id
+                  WHERE dc.courseid = ?',
+                [backup::VAR_COURSEID]
+            );
             $card->set_source_table('block_quickcards_cards', ['deckid' => backup::VAR_PARENTID]);
             $review->set_source_table('block_quickcards_reviews', ['cardid' => backup::VAR_PARENTID]);
         }

@@ -506,17 +506,18 @@ final class externallib_test extends advanced_testcase {
 
         $this->setUser($user);
 
-        // Enrolled visible course is accepted.
+        // Enrolled visible course is accepted and pinned.
         $res1 = create_deck::execute('Valid Course Deck', '', (int) $enrolledcourse->id);
         $this->assertEquals((int) $enrolledcourse->id, (int) $res1['courseid']);
+        $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $res1['id'],
+            'courseid' => (int) $enrolledcourse->id,
+        ]));
 
-        // Unenrolled course is neutralized to 0 (no course name leak).
+        // Unenrolled course is neutralized to 0 (not pinned).
         $res2 = create_deck::execute('Probing Unenrolled', '', (int) $privatecourse->id);
         $this->assertEquals(0, (int) $res2['courseid']);
-        $decks = \block_quickcards\manager::get_user_decks((int) $user->id);
-        foreach ($decks as $d) {
-            $this->assertNotEquals('Secret Unenrolled Course', $d['coursename']);
-        }
+        $this->assertFalse($DB->record_exists('block_quickcards_deck_courses', ['deckid' => $res2['id']]));
 
         // Hidden course (student cannot view hidden courses) is neutralized to 0.
         $res3 = create_deck::execute('Probing Hidden', '', (int) $hiddencourse->id);
@@ -529,10 +530,72 @@ final class externallib_test extends advanced_testcase {
         $res5 = create_deck::execute('Probing Missing', '', 999999);
         $this->assertEquals(0, (int) $res5['courseid']);
 
-        // Update deck also enforces courseid validation.
+        // Updating deck keeps existing course pins untouched.
         $updated = update_deck::execute($res1['id'], 'Updated Deck', '', (int) $privatecourse->id);
-        $this->assertEquals(0, (int) $updated['courseid']);
-        $this->assertEquals(0, (int) $DB->get_field('block_quickcards_decks', 'courseid', ['id' => $res1['id']]));
+        $this->assertTrue($updated['success']);
+        $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $res1['id'],
+            'courseid' => (int) $enrolledcourse->id,
+        ]));
+    }
+
+    /**
+     * Test pinning and unpinning decks across multiple courses with set_course_decks.
+     */
+    public function test_set_course_decks_allows_multi_course_pinning(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $user = $this->getDataGenerator()->create_user();
+        $otheruser = $this->getDataGenerator()->create_user();
+        $course1 = $this->getDataGenerator()->create_course(['visible' => 1]);
+        $course2 = $this->getDataGenerator()->create_course(['visible' => 1]);
+        $unenrolledcourse = $this->getDataGenerator()->create_course(['visible' => 1]);
+
+        $this->getDataGenerator()->enrol_user($user->id, $course1->id, 'student');
+        $this->getDataGenerator()->enrol_user($user->id, $course2->id, 'student');
+
+        $this->setUser($otheruser);
+        $otherdeck = create_deck::execute('Other User Deck', '', 0);
+
+        $this->setUser($user);
+        $deck1 = create_deck::execute('Shared Deck', '', 0);
+        $deck2 = create_deck::execute('Second Deck', '', 0);
+
+        // Pin deck1 and deck2 to course1 (other user's deck must be ignored).
+        $res1 = \block_quickcards\external\set_course_decks::execute(
+            (int) $course1->id,
+            [$deck1['id'], $deck2['id'], $otherdeck['id']]
+        );
+        $this->assertTrue($res1['success']);
+        $this->assertEqualsCanonicalizing([$deck1['id'], $deck2['id']], $res1['deckids']);
+
+        // Pin the SAME deck1 to course2 as well (many-to-many).
+        $res2 = \block_quickcards\external\set_course_decks::execute((int) $course2->id, [$deck1['id']]);
+        $this->assertTrue($res2['success']);
+        $this->assertEquals([$deck1['id']], $res2['deckids']);
+
+        $this->assertEqualsCanonicalizing(
+            [$deck1['id'], $deck2['id']],
+            \block_quickcards\manager::get_course_deck_ids((int) $user->id, (int) $course1->id)
+        );
+        $this->assertEquals(
+            [$deck1['id']],
+            \block_quickcards\manager::get_course_deck_ids((int) $user->id, (int) $course2->id)
+        );
+
+        // Unpin deck1 from course1: course2 pin must remain intact and deck1 must still exist.
+        $res3 = \block_quickcards\external\set_course_decks::execute((int) $course1->id, [$deck2['id']]);
+        $this->assertEquals([$deck2['id']], $res3['deckids']);
+        $this->assertEquals(
+            [$deck1['id']],
+            \block_quickcards\manager::get_course_deck_ids((int) $user->id, (int) $course2->id)
+        );
+        $this->assertTrue($DB->record_exists('block_quickcards_decks', ['id' => $deck1['id']]));
+
+        // Attempting to pin decks to an unenrolled course throws invalid_parameter_exception.
+        $this->expectException(\invalid_parameter_exception::class);
+        \block_quickcards\external\set_course_decks::execute((int) $unenrolledcourse->id, [$deck1['id']]);
     }
 
     /**

@@ -180,15 +180,13 @@ class manager {
         $now = time();
 
         $sql = "SELECT d.*,
-                       c.fullname AS coursename,
                        COUNT(DISTINCT card.id) AS totalcards,
                        COUNT(DISTINCT CASE WHEN r.nextreview <= :now THEN card.id ELSE NULL END) AS duecount
                   FROM {block_quickcards_decks} d
-             LEFT JOIN {course} c ON c.id = d.courseid
              LEFT JOIN {block_quickcards_cards} card ON card.deckid = d.id
              LEFT JOIN {block_quickcards_reviews} r ON r.cardid = card.id AND r.userid = :ruserid
                  WHERE d.userid = :duserid
-              GROUP BY d.id, c.fullname
+              GROUP BY d.id
               ORDER BY d.timemodified DESC";
 
         $records = $DB->get_records_sql($sql, [
@@ -209,9 +207,6 @@ class manager {
                 'rawname' => $rec->name,
                 'description' => format_text($rec->description ?? '', FORMAT_HTML, ['context' => $context]),
                 'rawdescription' => $rec->description ?? '',
-                'courseid' => (int) $rec->courseid,
-                'coursename' => !empty($rec->coursename) ? format_string($rec->coursename, true, ['context' => $context]) : '',
-                'hascourse' => !empty($rec->courseid) && !empty($rec->coursename),
                 'totalcards' => (int) $rec->totalcards,
                 'duecount' => (int) $rec->duecount,
                 'hasdue' => ((int) $rec->duecount) > 0,
@@ -401,14 +396,6 @@ class manager {
             ];
         }
 
-        $coursename = '';
-        if (!empty($deck->courseid)) {
-            $course = $DB->get_record('course', ['id' => $deck->courseid], 'id, fullname');
-            if ($course) {
-                $coursename = format_string($course->fullname, true, ['context' => $context]);
-            }
-        }
-
         $studyurl = new \moodle_url('/blocks/quickcards/study.php', ['deckid' => $deck->id]);
 
         return [
@@ -417,9 +404,6 @@ class manager {
             'rawname' => $deck->name,
             'description' => format_text($deck->description ?? '', FORMAT_HTML, ['context' => $context]),
             'rawdescription' => $deck->description ?? '',
-            'courseid' => (int) $deck->courseid,
-            'coursename' => $coursename,
-            'hascourse' => !empty($coursename),
             'totalcards' => $totalcards,
             'duecount' => $duecount,
             'newcount' => $newcount,
@@ -505,6 +489,130 @@ class manager {
         }
 
         return 0;
+    }
+
+    /**
+     * Get the IDs of all user-owned decks pinned to a specific course.
+     *
+     * @param int $userid User ID.
+     * @param int $courseid Course ID.
+     * @return int[] Array of deck IDs.
+     */
+    public static function get_course_deck_ids(int $userid, int $courseid): array {
+        global $DB;
+
+        if ($userid <= 0 || $courseid <= 0 || $courseid === (int) SITEID) {
+            return [];
+        }
+
+        $sql = "SELECT dc.deckid
+                  FROM {block_quickcards_deck_courses} dc
+                  JOIN {block_quickcards_decks} d ON d.id = dc.deckid
+                 WHERE d.userid = :userid AND dc.courseid = :courseid";
+
+        $ids = $DB->get_fieldset_sql($sql, [
+            'userid' => $userid,
+            'courseid' => $courseid,
+        ]);
+
+        return array_values(array_map('intval', $ids));
+    }
+
+    /**
+     * Pin a user-owned deck to a course (idempotent).
+     *
+     * @param int $deckid Deck ID.
+     * @param int $courseid Course ID.
+     * @param int $userid User ID.
+     * @return bool True if pinned (or already pinned), false if course or deck is invalid.
+     */
+    public static function pin_deck_to_course(int $deckid, int $courseid, int $userid): bool {
+        global $DB;
+
+        $validatedcourseid = self::validate_user_courseid($courseid, $userid);
+        if ($validatedcourseid <= 0) {
+            return false;
+        }
+
+        if (!$DB->record_exists('block_quickcards_decks', ['id' => $deckid, 'userid' => $userid])) {
+            return false;
+        }
+
+        if ($DB->record_exists('block_quickcards_deck_courses', ['deckid' => $deckid, 'courseid' => $validatedcourseid])) {
+            return true;
+        }
+
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $deckid,
+            'courseid' => $validatedcourseid,
+            'timecreated' => time(),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Replace the list of user-owned decks pinned to a course.
+     *
+     * @param int $courseid Course ID.
+     * @param int[] $deckids Desired deck IDs to pin in this course.
+     * @param int $userid User ID.
+     * @return int[] Validated and persisted deck IDs pinned to the course.
+     * @throws \invalid_parameter_exception If the user cannot access the course.
+     */
+    public static function set_course_decks(int $courseid, array $deckids, int $userid): array {
+        global $DB;
+
+        $validatedcourseid = self::validate_user_courseid($courseid, $userid);
+        if ($validatedcourseid <= 0) {
+            throw new \invalid_parameter_exception('Invalid or inaccessible course ID.');
+        }
+
+        $requestedids = array_values(array_unique(array_filter(
+            array_map('intval', $deckids),
+            static fn(int $id): bool => $id > 0
+        )));
+
+        $ownedids = [];
+        if (!empty($requestedids)) {
+            [$insql, $inparams] = $DB->get_in_or_equal($requestedids, SQL_PARAMS_NAMED);
+            $inparams['userid'] = $userid;
+            $ownedids = array_values(array_map('intval', $DB->get_fieldset_select(
+                'block_quickcards_decks',
+                'id',
+                "userid = :userid AND id {$insql}",
+                $inparams
+            )));
+        }
+
+        $currentids = self::get_course_deck_ids($userid, $validatedcourseid);
+        $toadd = array_values(array_diff($ownedids, $currentids));
+        $toremove = array_values(array_diff($currentids, $ownedids));
+
+        $transaction = $DB->start_delegated_transaction();
+
+        if (!empty($toremove)) {
+            [$remsql, $remparams] = $DB->get_in_or_equal($toremove, SQL_PARAMS_NAMED);
+            $remparams['courseid'] = $validatedcourseid;
+            $DB->delete_records_select(
+                'block_quickcards_deck_courses',
+                "courseid = :courseid AND deckid {$remsql}",
+                $remparams
+            );
+        }
+
+        $now = time();
+        foreach ($toadd as $deckid) {
+            $DB->insert_record('block_quickcards_deck_courses', (object) [
+                'deckid' => $deckid,
+                'courseid' => $validatedcourseid,
+                'timecreated' => $now,
+            ]);
+        }
+
+        $transaction->allow_commit();
+
+        return $ownedids;
     }
 
     /**

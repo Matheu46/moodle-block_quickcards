@@ -24,6 +24,7 @@ use restore_controller;
 use restore_dbops;
 use block_quickcards\external\create_card;
 use block_quickcards\external\create_deck;
+use block_quickcards\external\delete_deck;
 use block_quickcards\external\submit_review;
 
 defined('MOODLE_INTERNAL') || die();
@@ -50,9 +51,14 @@ final class backup_restore_test extends advanced_testcase {
      *
      * @param int $sourcecourseid Source course ID.
      * @param bool $includeuserinfo Whether to include user data in backup/restore.
+     * @param callable|null $afterbackup Optional callback executed after backup and before restore.
      * @return int Restored course ID.
      */
-    private function backup_and_restore_course(int $sourcecourseid, bool $includeuserinfo): int {
+    private function backup_and_restore_course(
+        int $sourcecourseid,
+        bool $includeuserinfo,
+        ?callable $afterbackup = null
+    ): int {
         global $CFG, $USER;
 
         $this->setAdminUser();
@@ -76,6 +82,11 @@ final class backup_restore_test extends advanced_testcase {
         $fp = get_file_packer('application/vnd.moodle.backup');
         $filepath = $CFG->tempdir . '/backup/' . $backupid;
         $file->extract_to_pathname($fp, $filepath);
+
+        if ($afterbackup !== null) {
+            $afterbackup();
+            $this->setAdminUser();
+        }
 
         $categoryid = $this->getDataGenerator()->create_category()->id;
         $newcourseid = restore_dbops::create_new_course('Restored Course', 'RESTORED_' . uniqid(), $categoryid);
@@ -110,9 +121,9 @@ final class backup_restore_test extends advanced_testcase {
     }
 
     /**
-     * Test that course-scoped decks, cards, and SM-2 reviews are preserved when backing up with user info.
+     * Test that same-site restore reuses the user's existing deck and pins it to the new course without duplicating it.
      */
-    public function test_backup_and_restore_with_userinfo(): void {
+    public function test_backup_and_restore_same_site_reuses_existing_deck(): void {
         global $DB;
         $this->resetAfterTest();
 
@@ -124,23 +135,64 @@ final class backup_restore_test extends advanced_testcase {
         $this->setUser($student);
         $coursedeck = create_deck::execute('Biology Course Deck', 'Course-scoped notes', (int) $course->id);
         $card1 = create_card::execute($coursedeck['id'], 'What is ATP?', 'Energy currency');
-        $card2 = create_card::execute($coursedeck['id'], 'What is DNA?', 'Genetic material');
-        $rev1 = submit_review::execute($card1['id'], sm2::RATING_EASY);
+        create_card::execute($coursedeck['id'], 'What is DNA?', 'Genetic material');
+        submit_review::execute($card1['id'], sm2::RATING_EASY);
 
-        // Also create a general deck (courseid = 0) which must NOT be duplicated by course backup.
+        // Also create an unpinned personal deck which must NOT be pinned to the restored course.
         create_deck::execute('Personal General Deck', '', 0);
 
         $newcourseid = $this->backup_and_restore_course((int) $course->id, true);
 
-        // Verify restored course has the pinned deck mapped to the new course ID.
+        // Verify the restored course pins the EXISTING deck (no duplicate deck/cards/reviews created).
+        $restoredpins = array_values($DB->get_records('block_quickcards_deck_courses', ['courseid' => $newcourseid]));
+        $this->assertCount(1, $restoredpins);
+        $this->assertEquals((int) $coursedeck['id'], (int) $restoredpins[0]->deckid);
+
+        // Original course pin is still intact.
+        $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $coursedeck['id'],
+            'courseid' => (int) $course->id,
+        ]));
+
+        // Total decks and cards for the student were NOT duplicated.
+        $this->assertEquals(2, $DB->count_records('block_quickcards_decks', ['userid' => $student->id]));
+        $this->assertEquals(2, $DB->count_records('block_quickcards_cards', ['deckid' => $coursedeck['id']]));
+    }
+
+    /**
+     * Test that when the original deck no longer exists, restore recreates the deck, cards, and SM-2 progress.
+     */
+    public function test_backup_and_restore_recreates_missing_deck_with_userinfo(): void {
+        global $DB;
+        $this->resetAfterTest();
+
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_user();
+        $this->getDataGenerator()->enrol_user($student->id, $course->id, 'student');
+        $this->add_quickcards_block_to_course($course);
+
+        $this->setUser($student);
+        $coursedeck = create_deck::execute('Biology Course Deck', 'Course-scoped notes', (int) $course->id);
+        $card1 = create_card::execute($coursedeck['id'], 'What is ATP?', 'Energy currency');
+        create_card::execute($coursedeck['id'], 'What is DNA?', 'Genetic material');
+        $rev1 = submit_review::execute($card1['id'], sm2::RATING_EASY);
+
+        // Delete the original deck after backup (simulates restoring a deleted deck or restoring on another site).
+        $newcourseid = $this->backup_and_restore_course((int) $course->id, true, function () use ($student, $coursedeck): void {
+            $this->setUser($student);
+            delete_deck::execute((int) $coursedeck['id']);
+        });
+
+        // Verify restored course recreated the deck and pinned it to the new course ID.
         $restoredpins = array_values($DB->get_records('block_quickcards_deck_courses', ['courseid' => $newcourseid]));
         $this->assertCount(1, $restoredpins);
         $restoreddeck = $DB->get_record('block_quickcards_decks', ['id' => $restoredpins[0]->deckid], '*', MUST_EXIST);
+        $this->assertNotEquals((int) $coursedeck['id'], (int) $restoreddeck->id);
         $this->assertEquals((int) $student->id, (int) $restoreddeck->userid);
         $this->assertEquals('Biology Course Deck', $restoreddeck->name);
         $this->assertEquals('Course-scoped notes', $restoreddeck->description);
 
-        // Verify both cards were restored under the new deck.
+        // Verify both cards were restored under the recreated deck.
         $restoredcards = array_values($DB->get_records('block_quickcards_cards', ['deckid' => $restoreddeck->id], 'id ASC'));
         $this->assertCount(2, $restoredcards);
         $this->assertEquals('What is ATP?', $restoredcards[0]->question);
@@ -158,12 +210,6 @@ final class backup_restore_test extends advanced_testcase {
         $this->assertEquals($rev1['repetitions'], (int) $restoredreview->repetitions);
         $this->assertEquals($rev1['intervaldays'], (int) $restoredreview->intervaldays);
         $this->assertEqualsWithDelta($rev1['easefactor'], (float) $restoredreview->easefactor, 0.01);
-
-        // Verify unpinned personal deck was NOT duplicated (total decks for student: 1 original pinned, 1 personal, 1 restored).
-        $this->assertEquals(1, $DB->count_records('block_quickcards_decks', [
-            'name' => 'Personal General Deck',
-            'userid' => $student->id,
-        ]));
     }
 
     /**

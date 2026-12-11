@@ -81,21 +81,24 @@ class create_deck extends external_api {
         $now = time();
         $record = (object) [
             'userid' => (int) $USER->id,
-            'courseid' => $validatedcourseid,
             'name' => $trimmedname,
             'description' => trim($params['description']),
             'timecreated' => $now,
             'timemodified' => $now,
         ];
 
-        $deckid = $DB->insert_record('block_quickcards_decks', $record);
+        $deckid = (int) $DB->insert_record('block_quickcards_decks', $record);
+
+        if ($validatedcourseid > 0) {
+            \block_quickcards\manager::pin_deck_to_course($deckid, $validatedcourseid, (int) $USER->id);
+        }
 
         return [
             'id' => $deckid,
             'deckid' => $deckid,
             'name' => $trimmedname,
             'description' => $record->description,
-            'courseid' => $record->courseid,
+            'courseid' => $validatedcourseid,
             'success' => true,
         ];
     }

@@ -401,7 +401,6 @@ const setupCardFilters = () => {
 const setupDeckFilters = () => {
     const searchInput = document.getElementById('quickcards-search-decks');
     const clearBtn = document.getElementById('quickcards-clear-deck-search');
-    const courseSelect = document.getElementById('quickcards-filter-deck-course');
     const filterBtns = document.querySelectorAll('[data-deck-filter]');
     const countInfo = document.getElementById('quickcards-decks-count-info');
     const resetFiltersBtn = document.getElementById('quickcards-reset-deck-filters-btn');
@@ -414,7 +413,6 @@ const setupDeckFilters = () => {
     }
 
     let currentQuery = '';
-    let currentCourse = 'all';
     let currentStatus = 'all';
 
     const getDeckItems = () => decksContainer.querySelectorAll('.quickcards-deck-item');
@@ -427,19 +425,12 @@ const setupDeckFilters = () => {
         decks.forEach((deck) => {
             const matchesText = !currentQuery || deck.textContent.toLowerCase().includes(currentQuery);
 
-            let matchesCourse = true;
-            if (currentCourse === 'general') {
-                matchesCourse = (deck.dataset.courseId === '0');
-            } else if (currentCourse !== 'all') {
-                matchesCourse = (deck.dataset.courseId === currentCourse);
-            }
-
             let matchesStatus = true;
             if (currentStatus === 'due') {
                 matchesStatus = (deck.dataset.hasDue === '1');
             }
 
-            const visible = (matchesText && matchesCourse && matchesStatus);
+            const visible = (matchesText && matchesStatus);
             if (visible) {
                 deck.classList.remove('d-none');
                 shown++;
@@ -459,7 +450,7 @@ const setupDeckFilters = () => {
         }
 
         // Toggle clear buttons and empty state.
-        const isFiltered = (currentQuery !== '' || currentCourse !== 'all' || currentStatus !== 'all');
+        const isFiltered = (currentQuery !== '' || currentStatus !== 'all');
         if (clearBtn) {
             clearBtn.classList.toggle('d-none', currentQuery === '');
         }
@@ -473,13 +464,9 @@ const setupDeckFilters = () => {
 
     const resetFilters = () => {
         currentQuery = '';
-        currentCourse = 'all';
         currentStatus = 'all';
         if (searchInput) {
             searchInput.value = '';
-        }
-        if (courseSelect) {
-            courseSelect.value = 'all';
         }
         filterBtns.forEach((btn) => {
             btn.classList.toggle('active', btn.dataset.deckFilter === 'all');
@@ -507,13 +494,6 @@ const setupDeckFilters = () => {
                 searchInput.value = '';
                 searchInput.focus();
             }
-            applyDeckFilters();
-        });
-    }
-
-    if (courseSelect) {
-        courseSelect.addEventListener('change', (e) => {
-            currentCourse = e.target.value;
             applyDeckFilters();
         });
     }
@@ -561,7 +541,6 @@ export const init = () => {
     const importPreviewEl = document.getElementById('quickcards-import-preview');
     const importPreviewName = document.getElementById('quickcards-import-preview-name');
     const importPreviewCount = document.getElementById('quickcards-import-preview-count');
-    const importCourseSelect = document.getElementById('quickcards-import-course-select');
     const importProgressWrapper = document.getElementById('quickcards-import-progress-wrapper');
     const importRestoreProgressCheck = document.getElementById('quickcards-import-restore-progress');
     const importSubmitBtn = document.getElementById('quickcards-import-submit-btn');
@@ -584,7 +563,6 @@ export const init = () => {
     const importCsvForm = document.getElementById('quickcards-import-csv-form');
     const importCsvNameInput = document.getElementById('quickcards-import-csv-name');
     const importCsvDelimiterSelect = document.getElementById('quickcards-import-csv-delimiter');
-    const importCsvCourseSelect = document.getElementById('quickcards-import-csv-course');
     const importCsvFileInput = document.getElementById('quickcards-import-csv-file');
     const importCsvTextArea = document.getElementById('quickcards-import-csv-text');
     const importCsvCountBadge = document.getElementById('quickcards-import-csv-count');
@@ -595,7 +573,6 @@ export const init = () => {
     const deckIdInput = document.getElementById('quickcards-deck-id');
     const deckNameInput = document.getElementById('quickcards-deck-name');
     const deckDescInput = document.getElementById('quickcards-deck-description');
-    const deckCourseSelect = document.getElementById('quickcards-deck-course');
     const deckModalTitle = document.getElementById('quickcards-deck-modal-title');
 
     // Card form fields.
@@ -883,12 +860,10 @@ export const init = () => {
 
         const jsonExistingWrap = document.getElementById('quickcards-import-json-existing-select-wrap');
         const jsonDupWrap = document.getElementById('quickcards-import-json-duplicate-wrap');
-        const jsonCourseWrap = document.getElementById('quickcards-import-json-course-wrap');
 
         const csvNameWrap = document.getElementById('quickcards-import-csv-name-wrap');
         const csvExistingWrap = document.getElementById('quickcards-import-csv-existing-select-wrap');
         const csvDupWrap = document.getElementById('quickcards-import-csv-duplicate-wrap');
-        const csvCourseWrap = document.getElementById('quickcards-import-csv-course-wrap');
 
         const isDirectDeck = (currentImportTargetDeckId > 0);
 
@@ -917,18 +892,12 @@ export const init = () => {
             if (jsonDupWrap) {
                 jsonDupWrap.classList.remove('d-none');
             }
-            if (jsonCourseWrap) {
-                jsonCourseWrap.classList.add('d-none');
-            }
 
             if (csvDupWrap) {
                 csvDupWrap.classList.remove('d-none');
             }
             if (csvNameWrap) {
                 csvNameWrap.classList.add('d-none');
-            }
-            if (csvCourseWrap) {
-                csvCourseWrap.classList.add('d-none');
             }
         } else {
             getString('importdeck', 'block_quickcards').then((title) => {
@@ -949,9 +918,6 @@ export const init = () => {
             if (jsonDupWrap) {
                 jsonDupWrap.classList.toggle('d-none', !isJsonExisting);
             }
-            if (jsonCourseWrap) {
-                jsonCourseWrap.classList.toggle('d-none', isJsonExisting);
-            }
 
             const csvDestExisting = document.getElementById('quickcards-import-csv-dest-existing');
             const isCsvExisting = csvDestExisting && csvDestExisting.checked;
@@ -963,9 +929,6 @@ export const init = () => {
             }
             if (csvNameWrap) {
                 csvNameWrap.classList.toggle('d-none', isCsvExisting);
-            }
-            if (csvCourseWrap) {
-                csvCourseWrap.classList.toggle('d-none', isCsvExisting);
             }
         }
 
@@ -1020,9 +983,6 @@ export const init = () => {
         deckIdInput.value = btn.dataset.id;
         deckNameInput.value = btn.dataset.name || '';
         deckDescInput.value = btn.dataset.description || '';
-        if (deckCourseSelect) {
-            deckCourseSelect.value = btn.dataset.courseid || '0';
-        }
 
         getString('editdeck', 'block_quickcards').then((title) => {
             if (deckModalTitle) {
@@ -1270,7 +1230,6 @@ export const init = () => {
             const id = parseInt(deckIdInput.value, 10);
             const name = deckNameInput.value.trim();
             const description = deckDescInput ? deckDescInput.value.trim() : '';
-            const courseid = deckCourseSelect ? parseInt(deckCourseSelect.value, 10) : 0;
 
             if (!name) {
                 return;
@@ -1278,7 +1237,7 @@ export const init = () => {
 
             const isNew = (id === 0);
             const method = isNew ? 'block_quickcards_create_deck' : 'block_quickcards_update_deck';
-            const args = isNew ? {name, description, courseid} : {id, name, description, courseid};
+            const args = isNew ? {name, description, courseid: 0} : {id, name, description};
 
             fetchMany([{
                 methodname: method,
@@ -1477,7 +1436,6 @@ export const init = () => {
             }
 
             importSubmitBtn.disabled = true;
-            const courseid = importCourseSelect ? parseInt(importCourseSelect.value, 10) : 0;
             const restoreprogress = importRestoreProgressCheck ? importRestoreProgressCheck.checked : false;
             const duplicateaction = getDuplicateAction('json');
 
@@ -1485,7 +1443,7 @@ export const init = () => {
                 methodname: 'block_quickcards_import_deck',
                 args: {
                     jsoncontent: loadedJsonContent,
-                    courseid: courseid,
+                    courseid: 0,
                     restoreprogress: restoreprogress,
                     deckid: targetDeckId,
                     duplicateaction: duplicateaction,
@@ -1562,7 +1520,6 @@ export const init = () => {
 
             const deckname = importCsvNameInput ? importCsvNameInput.value.trim() : '';
             const csvcontent = importCsvTextArea ? importCsvTextArea.value.trim() : '';
-            const courseid = importCsvCourseSelect ? parseInt(importCsvCourseSelect.value, 10) : 0;
             const delimiter = importCsvDelimiterSelect ? importCsvDelimiterSelect.value : 'auto';
             const duplicateaction = getDuplicateAction('csv');
 
@@ -1577,7 +1534,7 @@ export const init = () => {
                 args: {
                     deckname: deckname,
                     csvcontent: csvcontent,
-                    courseid: courseid,
+                    courseid: 0,
                     delimiter: delimiter,
                     deckid: targetDeckId,
                     duplicateaction: duplicateaction,

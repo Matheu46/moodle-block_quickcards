@@ -246,13 +246,15 @@ class importer {
 
             $newdeck = (object) [
                 'userid' => $userid,
-                'courseid' => $validatedcourseid,
                 'name' => $deckname,
                 'description' => $deckdescription,
                 'timecreated' => $now,
                 'timemodified' => $now,
             ];
             $targetdeckid = (int) $DB->insert_record('block_quickcards_decks', $newdeck);
+            if ($validatedcourseid > 0) {
+                manager::pin_deck_to_course($targetdeckid, $validatedcourseid, $userid);
+            }
             $targetdeckname = $deckname;
             $cardsbyquestion = [];
         }
@@ -634,13 +636,15 @@ class importer {
 
             $newdeck = (object) [
                 'userid' => $userid,
-                'courseid' => $validatedcourseid,
                 'name' => $cleandeckname,
                 'description' => self::sanitize_content($description, FORMAT_HTML),
                 'timecreated' => $now,
                 'timemodified' => $now,
             ];
             $targetdeckid = (int) $DB->insert_record('block_quickcards_decks', $newdeck);
+            if ($validatedcourseid > 0) {
+                manager::pin_deck_to_course($targetdeckid, $validatedcourseid, $userid);
+            }
             $targetdeckname = $cleandeckname;
             $cardsbyquestion = [];
         }

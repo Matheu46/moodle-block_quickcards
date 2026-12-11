@@ -135,7 +135,6 @@ final class manager_test extends advanced_testcase {
         $deckid = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => $user->id,
             'name' => 'Chinese Numbers',
-            'courseid' => 0,
             'timecreated' => time(),
             'timemodified' => time(),
         ]);
@@ -182,7 +181,6 @@ final class manager_test extends advanced_testcase {
             'userid' => $user->id,
             'name' => 'Empty Deck',
             'description' => '',
-            'courseid' => 0,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
@@ -235,7 +233,6 @@ final class manager_test extends advanced_testcase {
             'userid' => $user->id,
             'name' => 'Paginated Deck',
             'description' => '',
-            'courseid' => 0,
             'timecreated' => $now,
             'timemodified' => $now,
         ]);

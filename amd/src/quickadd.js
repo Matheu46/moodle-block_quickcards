@@ -334,11 +334,128 @@ const setupQuickCreateDeck = (uniqid) => {
 };
 
 /**
- * Initialize Quick Add modal and Quick Create Deck modal for a block instance.
+ * Setup Pin Decks to Course modal handling.
+ *
+ * @param {string} uniqid Unique block instance ID.
+ */
+const setupQuickPinDecks = (uniqid) => {
+    const modalEl = document.getElementById(`quickpin-decks-modal-${uniqid}`);
+    const form = document.getElementById(`quickpin-decks-form-${uniqid}`);
+
+    if (!modalEl || !form) {
+        return;
+    }
+
+    if (modalEl.parentNode !== document.body) {
+        document.body.appendChild(modalEl);
+    }
+
+    const errorBox = form.querySelector('.quickpin-decks-error-box');
+    const submitBtn = form.querySelector('.quickpin-decks-submit-btn');
+    const spinner = form.querySelector('.quickpin-decks-spinner');
+    const btnIcon = form.querySelector('.quickpin-decks-btn-icon');
+    const triggerBtns = document.querySelectorAll(
+        `#block-quickcards-${uniqid} [data-action="quickpin-decks"]`
+    );
+
+    const resetLoadingState = () => {
+        if (submitBtn) {
+            submitBtn.disabled = false;
+        }
+        if (spinner) {
+            spinner.classList.add('d-none');
+        }
+        if (btnIcon) {
+            btnIcon.classList.remove('d-none');
+        }
+    };
+
+    triggerBtns.forEach((btn) => {
+        btn.addEventListener('click', (e) => {
+            e.preventDefault();
+            const modal = Modal.getOrCreateInstance(modalEl);
+            if (modal) {
+                modal.show();
+            }
+        });
+    });
+
+    modalEl.addEventListener('hidden.bs.modal', () => {
+        if (errorBox) {
+            errorBox.classList.add('d-none');
+            errorBox.textContent = '';
+        }
+        resetLoadingState();
+    });
+
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const courseId = parseInt(form.dataset.courseid, 10) || 0;
+        if (!courseId) {
+            return;
+        }
+
+        const deckIds = Array.from(form.querySelectorAll('input[name="deckids[]"]:checked'))
+            .map((input) => parseInt(input.value, 10))
+            .filter((id) => !isNaN(id) && id > 0);
+
+        if (submitBtn) {
+            submitBtn.disabled = true;
+        }
+        if (spinner) {
+            spinner.classList.remove('d-none');
+        }
+        if (btnIcon) {
+            btnIcon.classList.add('d-none');
+        }
+        if (errorBox) {
+            errorBox.classList.add('d-none');
+        }
+
+        const request = {
+            methodname: 'block_quickcards_set_course_decks',
+            args: {
+                courseid: courseId,
+                deckids: deckIds,
+            },
+        };
+
+        fetchMany([request])[0].then((response) => {
+            if (response && response.success) {
+                const modal = Modal.getOrCreateInstance(modalEl);
+                if (modal) {
+                    modal.hide();
+                }
+                return getString('coursedeckssaved', 'block_quickcards');
+            }
+            resetLoadingState();
+            showFormError(errorBox, response && response.message, 'servererror');
+            return null;
+        }).then((savedMsg) => {
+            if (savedMsg) {
+                addToast(savedMsg);
+                window.location.reload();
+            }
+            return true;
+        }).catch((err) => {
+            resetLoadingState();
+            if (errorBox) {
+                showFormError(errorBox, err.message || err.error, 'servererror');
+            } else {
+                Notification.exception(err);
+            }
+        });
+    });
+};
+
+/**
+ * Initialize Quick Add modal, Quick Create Deck modal, and Pin Decks modal for a block instance.
  *
  * @param {string} uniqid Unique block instance ID.
  */
 export const init = (uniqid) => {
     setupQuickAddCard(uniqid);
     setupQuickCreateDeck(uniqid);
+    setupQuickPinDecks(uniqid);
 };

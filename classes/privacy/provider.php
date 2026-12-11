@@ -50,13 +50,22 @@ class provider implements
             'block_quickcards_decks',
             [
                 'userid' => 'privacy:metadata:block_quickcards_decks:userid',
-                'courseid' => 'privacy:metadata:block_quickcards_decks:courseid',
                 'name' => 'privacy:metadata:block_quickcards_decks:name',
                 'description' => 'privacy:metadata:block_quickcards_decks:description',
                 'timecreated' => 'privacy:metadata:block_quickcards_decks:timecreated',
                 'timemodified' => 'privacy:metadata:block_quickcards_decks:timemodified',
             ],
             'privacy:metadata:block_quickcards_decks'
+        );
+
+        $collection->add_database_table(
+            'block_quickcards_deck_courses',
+            [
+                'deckid' => 'privacy:metadata:block_quickcards_deck_courses:deckid',
+                'courseid' => 'privacy:metadata:block_quickcards_deck_courses:courseid',
+                'timecreated' => 'privacy:metadata:block_quickcards_deck_courses:timecreated',
+            ],
+            'privacy:metadata:block_quickcards_deck_courses'
         );
 
         $collection->add_database_table(
@@ -100,19 +109,20 @@ class provider implements
 
         $contextlist = new contextlist();
 
-        // 1. User context: for general decks (courseid = 0), standalone cards or reviews.
-        $hasgeneraldata = $DB->record_exists('block_quickcards_decks', ['userid' => $userid, 'courseid' => 0])
+        // 1. User context: for personal decks, cards, or reviews.
+        $hasuserdata = $DB->record_exists('block_quickcards_decks', ['userid' => $userid])
             || $DB->record_exists('block_quickcards_cards', ['userid' => $userid])
             || $DB->record_exists('block_quickcards_reviews', ['userid' => $userid]);
 
-        if ($hasgeneraldata) {
+        if ($hasuserdata) {
             $contextlist->add_user_context($userid);
         }
 
-        // 2. Course contexts: for decks linked to specific courses (courseid > 0).
+        // 2. Course contexts: for courses where the user has pinned decks.
         $sql = "SELECT DISTINCT c.id
                   FROM {context} c
-                  JOIN {block_quickcards_decks} d ON d.courseid = c.instanceid AND d.courseid > 0
+                  JOIN {block_quickcards_deck_courses} dc ON dc.courseid = c.instanceid
+                  JOIN {block_quickcards_decks} d ON d.id = dc.deckid
                  WHERE c.contextlevel = :contextlevel
                    AND d.userid = :userid";
         $params = [
@@ -138,7 +148,7 @@ class provider implements
                       FROM {user} u
                      WHERE u.id = :userid
                        AND (
-                           EXISTS (SELECT 1 FROM {block_quickcards_decks} d WHERE d.userid = u.id AND d.courseid = 0)
+                           EXISTS (SELECT 1 FROM {block_quickcards_decks} d WHERE d.userid = u.id)
                         OR EXISTS (SELECT 1 FROM {block_quickcards_cards} cd WHERE cd.userid = u.id)
                         OR EXISTS (SELECT 1 FROM {block_quickcards_reviews} r WHERE r.userid = u.id)
                        )";
@@ -146,8 +156,9 @@ class provider implements
         } else if ($context->contextlevel == CONTEXT_COURSE) {
             $courseid = (int) $context->instanceid;
             $sql = "SELECT DISTINCT d.userid
-                      FROM {block_quickcards_decks} d
-                     WHERE d.courseid = :courseid";
+                      FROM {block_quickcards_deck_courses} dc
+                      JOIN {block_quickcards_decks} d ON d.id = dc.deckid
+                     WHERE dc.courseid = :courseid";
             $userlist->add_from_sql('userid', $sql, ['courseid' => $courseid]);
         }
     }
@@ -164,59 +175,74 @@ class provider implements
         $userid = (int) $user->id;
 
         foreach ($contextlist->get_contexts() as $context) {
-            $decks = [];
             if ($context->contextlevel == CONTEXT_USER && (int) $context->instanceid === $userid) {
-                $decks = $DB->get_records('block_quickcards_decks', ['userid' => $userid, 'courseid' => 0], 'name ASC');
-            } else if ($context->contextlevel == CONTEXT_COURSE) {
-                $courseid = (int) $context->instanceid;
-                $decks = $DB->get_records(
-                    'block_quickcards_decks',
-                    ['userid' => $userid, 'courseid' => $courseid],
-                    'name ASC'
-                );
-            }
-
-            if (empty($decks)) {
-                continue;
-            }
-
-            foreach ($decks as $deck) {
-                $deckdata = (object) [
-                    'name' => format_string($deck->name),
-                    'description' => format_text($deck->description ?? '', FORMAT_PLAIN),
-                    'timecreated' => transform::datetime($deck->timecreated),
-                    'timemodified' => transform::datetime($deck->timemodified),
-                    'cards' => [],
-                ];
-
-                $cards = $DB->get_records('block_quickcards_cards', ['deckid' => $deck->id], 'id ASC');
-                foreach ($cards as $card) {
-                    $carddata = [
-                        'question' => format_text($card->question, $card->questionformat),
-                        'answer' => format_text($card->answer, $card->answerformat),
-                        'timecreated' => transform::datetime($card->timecreated),
-                        'timemodified' => transform::datetime($card->timemodified),
-                    ];
-
-                    $review = $DB->get_record('block_quickcards_reviews', ['cardid' => $card->id, 'userid' => $userid]);
-                    if ($review) {
-                        $carddata['study_progress'] = [
-                            'easefactor' => (float) $review->easefactor,
-                            'intervaldays' => (int) $review->intervaldays,
-                            'repetitions' => (int) $review->repetitions,
-                            'nextreview' => transform::datetime($review->nextreview),
-                            'lastreview' => $review->lastreview ? transform::datetime($review->lastreview) : null,
-                        ];
-                    }
-
-                    $deckdata->cards[] = $carddata;
+                $decks = $DB->get_records('block_quickcards_decks', ['userid' => $userid], 'name ASC');
+                if (empty($decks)) {
+                    continue;
                 }
 
-                $subcontext = [
-                    get_string('pluginname', 'block_quickcards'),
-                    format_string($deck->name),
-                ];
-                writer::with_context($context)->export_data($subcontext, $deckdata);
+                foreach ($decks as $deck) {
+                    $deckdata = (object) [
+                        'name' => format_string($deck->name),
+                        'description' => format_text($deck->description ?? '', FORMAT_PLAIN),
+                        'timecreated' => transform::datetime($deck->timecreated),
+                        'timemodified' => transform::datetime($deck->timemodified),
+                        'cards' => [],
+                    ];
+
+                    $cards = $DB->get_records('block_quickcards_cards', ['deckid' => $deck->id], 'id ASC');
+                    foreach ($cards as $card) {
+                        $carddata = [
+                            'question' => format_text($card->question, $card->questionformat),
+                            'answer' => format_text($card->answer, $card->answerformat),
+                            'timecreated' => transform::datetime($card->timecreated),
+                            'timemodified' => transform::datetime($card->timemodified),
+                        ];
+
+                        $review = $DB->get_record('block_quickcards_reviews', ['cardid' => $card->id, 'userid' => $userid]);
+                        if ($review) {
+                            $carddata['study_progress'] = [
+                                'easefactor' => (float) $review->easefactor,
+                                'intervaldays' => (int) $review->intervaldays,
+                                'repetitions' => (int) $review->repetitions,
+                                'nextreview' => transform::datetime($review->nextreview),
+                                'lastreview' => $review->lastreview ? transform::datetime($review->lastreview) : null,
+                            ];
+                        }
+
+                        $deckdata->cards[] = $carddata;
+                    }
+
+                    $subcontext = [
+                        get_string('pluginname', 'block_quickcards'),
+                        format_string($deck->name),
+                    ];
+                    writer::with_context($context)->export_data($subcontext, $deckdata);
+                }
+            } else if ($context->contextlevel == CONTEXT_COURSE) {
+                $courseid = (int) $context->instanceid;
+                $sql = "SELECT dc.id, dc.timecreated, d.name
+                          FROM {block_quickcards_deck_courses} dc
+                          JOIN {block_quickcards_decks} d ON d.id = dc.deckid
+                         WHERE d.userid = :userid AND dc.courseid = :courseid
+                      ORDER BY d.name ASC";
+                $pins = $DB->get_records_sql($sql, ['userid' => $userid, 'courseid' => $courseid]);
+                if (empty($pins)) {
+                    continue;
+                }
+
+                $pindata = [];
+                foreach ($pins as $pin) {
+                    $pindata[] = [
+                        'deck' => format_string($pin->name),
+                        'timecreated' => transform::datetime($pin->timecreated),
+                    ];
+                }
+
+                writer::with_context($context)->export_data(
+                    [get_string('pluginname', 'block_quickcards')],
+                    (object) ['pinned_decks' => $pindata]
+                );
             }
         }
     }
@@ -234,15 +260,7 @@ class provider implements
             self::delete_all_user_data_for_user($userid);
         } else if ($context->contextlevel == CONTEXT_COURSE) {
             $courseid = (int) $context->instanceid;
-            $deckids = $DB->get_fieldset_select(
-                'block_quickcards_decks',
-                'id',
-                'courseid = :courseid',
-                ['courseid' => $courseid]
-            );
-            foreach ($deckids as $deckid) {
-                self::delete_deck_data((int) $deckid);
-            }
+            $DB->delete_records('block_quickcards_deck_courses', ['courseid' => $courseid]);
         }
     }
 
@@ -265,11 +283,17 @@ class provider implements
                 $deckids = $DB->get_fieldset_select(
                     'block_quickcards_decks',
                     'id',
-                    'userid = :userid AND courseid = :courseid',
-                    ['userid' => $userid, 'courseid' => $courseid]
+                    'userid = :userid',
+                    ['userid' => $userid]
                 );
-                foreach ($deckids as $deckid) {
-                    self::delete_deck_data((int) $deckid);
+                if (!empty($deckids)) {
+                    [$insql, $params] = $DB->get_in_or_equal($deckids, SQL_PARAMS_NAMED);
+                    $params['courseid'] = $courseid;
+                    $DB->delete_records_select(
+                        'block_quickcards_deck_courses',
+                        "courseid = :courseid AND deckid {$insql}",
+                        $params
+                    );
                 }
             }
         }
@@ -298,22 +322,27 @@ class provider implements
         } else if ($context->contextlevel == CONTEXT_COURSE) {
             $courseid = (int) $context->instanceid;
             [$insql, $params] = $DB->get_in_or_equal($userids, SQL_PARAMS_NAMED);
-            $params['courseid'] = $courseid;
 
             $deckids = $DB->get_fieldset_select(
                 'block_quickcards_decks',
                 'id',
-                "courseid = :courseid AND userid {$insql}",
+                "userid {$insql}",
                 $params
             );
-            foreach ($deckids as $deckid) {
-                self::delete_deck_data((int) $deckid);
+            if (!empty($deckids)) {
+                [$dinsql, $dparams] = $DB->get_in_or_equal($deckids, SQL_PARAMS_NAMED);
+                $dparams['courseid'] = $courseid;
+                $DB->delete_records_select(
+                    'block_quickcards_deck_courses',
+                    "courseid = :courseid AND deckid {$dinsql}",
+                    $dparams
+                );
             }
         }
     }
 
     /**
-     * Delete all general decks, cards, and review records belonging to a user.
+     * Delete all decks, course pins, cards, and review records belonging to a user.
      *
      * @param int $userid The user ID.
      */
@@ -323,7 +352,7 @@ class provider implements
         $deckids = $DB->get_fieldset_select(
             'block_quickcards_decks',
             'id',
-            'userid = :userid AND courseid = 0',
+            'userid = :userid',
             ['userid' => $userid]
         );
         foreach ($deckids as $deckid) {
@@ -336,7 +365,7 @@ class provider implements
     }
 
     /**
-     * Delete a deck and all associated cards and reviews.
+     * Delete a deck and all associated course pins, cards, and reviews.
      *
      * @param int $deckid The deck ID.
      */
@@ -353,6 +382,7 @@ class provider implements
             [$insql, $inparams] = $DB->get_in_or_equal($cardids, SQL_PARAMS_NAMED);
             $DB->delete_records_select('block_quickcards_reviews', "cardid $insql", $inparams);
         }
+        $DB->delete_records('block_quickcards_deck_courses', ['deckid' => $deckid]);
         $DB->delete_records('block_quickcards_cards', ['deckid' => $deckid]);
         $DB->delete_records('block_quickcards_decks', ['id' => $deckid]);
     }

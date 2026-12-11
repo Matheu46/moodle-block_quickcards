@@ -36,26 +36,27 @@ use core_privacy\tests\provider_testcase;
  */
 final class provider_test extends provider_testcase {
     /**
-     * Test get_metadata adds all 3 database tables and has all language strings.
+     * Test get_metadata adds all 4 database tables and has all language strings.
      */
     public function test_get_metadata(): void {
         $collection = new collection('block_quickcards');
         $newcollection = provider::get_metadata($collection);
 
         $items = $newcollection->get_collection();
-        $this->assertCount(3, $items);
+        $this->assertCount(4, $items);
 
         $tables = [];
         foreach ($items as $item) {
             $tables[] = $item->get_name();
         }
         $this->assertContains('block_quickcards_decks', $tables);
+        $this->assertContains('block_quickcards_deck_courses', $tables);
         $this->assertContains('block_quickcards_cards', $tables);
         $this->assertContains('block_quickcards_reviews', $tables);
     }
 
     /**
-     * Test get_contexts_for_userid returns user context for general decks and course context for course decks.
+     * Test get_contexts_for_userid returns user context for personal decks and course context for pinned decks.
      */
     public function test_get_contexts_for_userid(): void {
         global $DB;
@@ -69,25 +70,28 @@ final class provider_test extends provider_testcase {
         $contextlist = provider::get_contexts_for_userid((int) $user1->id);
         $this->assertEmpty($contextlist->get_contextids());
 
-        // Create general deck for user1.
+        // Create personal deck for user1.
         $now = time();
         $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user1->id,
-            'courseid' => 0,
             'name' => 'General Deck',
             'description' => 'Desc',
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
 
-        // Create course deck for user1.
-        $DB->insert_record('block_quickcards_decks', (object) [
+        // Create a second deck and pin it to course for user1.
+        $coursedeckid = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user1->id,
-            'courseid' => (int) $course->id,
             'name' => 'Course Deck',
             'description' => 'Desc',
             'timecreated' => $now,
             'timemodified' => $now,
+        ]);
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $coursedeckid,
+            'courseid' => (int) $course->id,
+            'timecreated' => $now,
         ]);
 
         $user1context = context_user::instance($user1->id);
@@ -123,20 +127,23 @@ final class provider_test extends provider_testcase {
         provider::get_users_in_context($userlist);
         $this->assertEmpty($userlist->get_userids());
 
-        // Create decks.
+        // Create decks and pin one to course.
         $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user->id,
-            'courseid' => 0,
             'name' => 'General Deck',
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
-        $DB->insert_record('block_quickcards_decks', (object) [
+        $coursedeckid = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user->id,
-            'courseid' => (int) $course->id,
             'name' => 'Course Deck',
             'timecreated' => $now,
             'timemodified' => $now,
+        ]);
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $coursedeckid,
+            'courseid' => (int) $course->id,
+            'timecreated' => $now,
         ]);
 
         // User context finds user.
@@ -163,7 +170,6 @@ final class provider_test extends provider_testcase {
 
         $deckid = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user->id,
-            'courseid' => 0,
             'name' => 'Biology',
             'description' => 'Bio deck',
             'timecreated' => $now,
@@ -220,7 +226,6 @@ final class provider_test extends provider_testcase {
 
         $deck1 = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user1->id,
-            'courseid' => 0,
             'name' => 'User1 Deck',
             'timecreated' => $now,
             'timemodified' => $now,
@@ -247,7 +252,6 @@ final class provider_test extends provider_testcase {
         // Create user 2 deck.
         $deck2 = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user2->id,
-            'courseid' => 0,
             'name' => 'User2 Deck',
             'timecreated' => $now,
             'timemodified' => $now,
@@ -267,7 +271,7 @@ final class provider_test extends provider_testcase {
     }
 
     /**
-     * Test delete_data_for_all_users_in_context deletes all decks in a course context.
+     * Test delete_data_for_all_users_in_context removes course pins in a course context while keeping personal decks.
      */
     public function test_delete_data_for_all_users_in_context(): void {
         global $DB;
@@ -279,31 +283,25 @@ final class provider_test extends provider_testcase {
 
         $deck = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user->id,
-            'courseid' => (int) $course->id,
             'name' => 'Course Deck',
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
-        $card = $DB->insert_record('block_quickcards_cards', (object) [
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
             'deckid' => $deck,
-            'userid' => (int) $user->id,
-            'question' => 'Q',
-            'answer' => 'A',
-            'questionformat' => 1,
-            'answerformat' => 1,
+            'courseid' => (int) $course->id,
             'timecreated' => $now,
-            'timemodified' => $now,
         ]);
 
         $coursecontext = context_course::instance($course->id);
         provider::delete_data_for_all_users_in_context($coursecontext);
 
-        $this->assertFalse($DB->record_exists('block_quickcards_decks', ['id' => $deck]));
-        $this->assertFalse($DB->record_exists('block_quickcards_cards', ['id' => $card]));
+        $this->assertFalse($DB->record_exists('block_quickcards_deck_courses', ['courseid' => (int) $course->id]));
+        $this->assertTrue($DB->record_exists('block_quickcards_decks', ['id' => $deck]));
     }
 
     /**
-     * Test delete_data_for_users deletes approved users in course context.
+     * Test delete_data_for_users removes approved users' course pins in course context.
      */
     public function test_delete_data_for_users(): void {
         global $DB;
@@ -316,24 +314,38 @@ final class provider_test extends provider_testcase {
 
         $deck1 = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user1->id,
-            'courseid' => (int) $course->id,
             'name' => 'Course Deck 1',
             'timecreated' => $now,
             'timemodified' => $now,
         ]);
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $deck1,
+            'courseid' => (int) $course->id,
+            'timecreated' => $now,
+        ]);
         $deck2 = $DB->insert_record('block_quickcards_decks', (object) [
             'userid' => (int) $user2->id,
-            'courseid' => (int) $course->id,
             'name' => 'Course Deck 2',
             'timecreated' => $now,
             'timemodified' => $now,
+        ]);
+        $DB->insert_record('block_quickcards_deck_courses', (object) [
+            'deckid' => $deck2,
+            'courseid' => (int) $course->id,
+            'timecreated' => $now,
         ]);
 
         $coursecontext = context_course::instance($course->id);
         $approveduserlist = new approved_userlist($coursecontext, 'block_quickcards', [(int) $user1->id]);
         provider::delete_data_for_users($approveduserlist);
 
-        $this->assertFalse($DB->record_exists('block_quickcards_decks', ['id' => $deck1]));
-        $this->assertTrue($DB->record_exists('block_quickcards_decks', ['id' => $deck2]));
+        $this->assertFalse($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $deck1,
+            'courseid' => (int) $course->id,
+        ]));
+        $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
+            'deckid' => $deck2,
+            'courseid' => (int) $course->id,
+        ]));
     }
 }

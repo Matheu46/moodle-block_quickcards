@@ -27,7 +27,6 @@
     * iscourse: bool
     * courseid: int
     * coursename: string
-    * courses: array
     * hasdue: bool
     * totaldue: int
     * totalcards: int
@@ -43,12 +42,6 @@
         "iscourse": true,
         "courseid": 2,
         "coursename": "Biology 101",
-        "courses": [
-            {
-                "id": 2,
-                "fullname": "Biology 101"
-            }
-        ],
         "hasdue": true,
         "totaldue": 3,
         "totalcards": 15,
@@ -58,9 +51,10 @@
             {
                 "id": 1,
                 "name": "Cell Biology",
-                "cardcount": 15,
+                "totalcards": 15,
                 "duecount": 3,
                 "hasdue": true,
+                "deckurl": "https://example.com/blocks/quickcards/deck.php?id=1",
                 "studyurl": "https://example.com/blocks/quickcards/study.php?deckid=1"
             }
         ],
@@ -68,11 +62,11 @@
             {
                 "id": 1,
                 "name": "Cell Biology",
-                "selected": true
+                "ispinned": true,
+                "iscurrentcourse": true
             }
         ],
-        "mainurl": "https://example.com/blocks/quickcards/view.php",
-        "studyallurl": "https://example.com/blocks/quickcards/study.php"
+        "mainurl": "https://example.com/blocks/quickcards/view.php"
     }
 }}
 <div class="block-quickcards-content" id="block-quickcards-{{uniqid}}">
@@ -95,7 +89,7 @@
     </div>
     {{/hasdue}}
 
-    <div class="quickcards-actions mb-3">
+    <div class="quickcards-actions mb-3 d-grid gap-2">
         <button type="button" class="btn btn-outline-primary btn-sm w-100 d-flex align-items-center justify-content-center"
                 data-action="quickadd-card"
                 data-bs-toggle="modal"
@@ -103,6 +97,15 @@
             <i class="fa fa-plus me-1" aria-hidden="true"></i>
             <span>{{#str}} quickaddcard, block_quickcards {{/str}}</span>
         </button>
+        {{#iscourse}}
+        <button type="button" class="btn btn-outline-secondary btn-sm w-100 d-flex align-items-center justify-content-center"
+                data-action="quickpin-decks"
+                data-bs-toggle="modal"
+                data-bs-target="#quickpin-decks-modal-{{uniqid}}">
+            <i class="fa fa-thumb-tack me-1" aria-hidden="true"></i>
+            <span>{{#str}} managecoursedecks, block_quickcards {{/str}}</span>
+        </button>
+        {{/iscourse}}
     </div>
     {{/hasanydecks}}
 
@@ -187,8 +190,8 @@
                             <textarea class="form-control" id="quickcreate-deck-desc-{{uniqid}}" name="description" rows="3"></textarea>
                         </div>
 
+                        {{#iscourse}}
                         <div class="mb-3">
-                            {{#iscourse}}
                             <span class="form-label fw-bold d-block">
                                 {{#str}} coursedeck, block_quickcards {{/str}}
                             </span>
@@ -197,19 +200,8 @@
                                 <span class="fw-bold">{{coursename}}</span>
                                 <input type="hidden" id="quickcreate-deck-course-{{uniqid}}" name="courseid" value="{{courseid}}">
                             </div>
-                            {{/iscourse}}
-                            {{^iscourse}}
-                            <label for="quickcreate-deck-course-{{uniqid}}" class="form-label fw-bold">
-                                {{#str}} coursedeck, block_quickcards {{/str}}
-                            </label>
-                            <select class="form-select" id="quickcreate-deck-course-{{uniqid}}" name="courseid">
-                                <option value="0">{{#str}} generaldeck, block_quickcards {{/str}}</option>
-                                {{#courses}}
-                                    <option value="{{id}}">{{fullname}}</option>
-                                {{/courses}}
-                            </select>
-                            {{/iscourse}}
                         </div>
+                        {{/iscourse}}
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
@@ -248,7 +240,7 @@
                             <select class="form-select" id="quickadd-deck-{{uniqid}}" name="deckid">
                                 {{#deckoptions}}
                                 <option value="{{id}}" {{#iscurrentcourse}}selected{{/iscurrentcourse}}>
-                                    {{name}}{{#hascourse}} ({{coursename}}){{/hascourse}}
+                                    {{name}}
                                 </option>
                                 {{/deckoptions}}
                             </select>
@@ -282,6 +274,48 @@
             </div>
         </div>
     </div>
+
+    {{#iscourse}}
+    <!-- Pin Decks to Course Modal -->
+    <div class="modal fade" id="quickpin-decks-modal-{{uniqid}}" tabindex="-1" aria-labelledby="quickpin-decks-modal-title-{{uniqid}}" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form class="quickpin-decks-form" id="quickpin-decks-form-{{uniqid}}" data-courseid="{{courseid}}">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="quickpin-decks-modal-title-{{uniqid}}">
+                            <i class="fa fa-thumb-tack text-primary me-2" aria-hidden="true"></i>{{#str}} managecoursedecks, block_quickcards {{/str}}
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{#str}} close, block_quickcards {{/str}}"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="alert alert-danger d-none quickpin-decks-error-box mb-3" role="alert"></div>
+                        <p class="text-body-secondary small mb-3">
+                            {{#str}} managecoursedecks_desc, block_quickcards {{/str}}
+                        </p>
+                        <div class="list-group list-group-flush border rounded">
+                            {{#deckoptions}}
+                            <label class="list-group-item list-group-item-action d-flex align-items-center gap-2 mb-0">
+                                <input class="form-check-input mt-0 flex-shrink-0" type="checkbox" name="deckids[]" value="{{id}}" {{#ispinned}}checked{{/ispinned}}>
+                                <span class="text-truncate">{{name}}</span>
+                            </label>
+                            {{/deckoptions}}
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                            {{#str}} cancel, block_quickcards {{/str}}
+                        </button>
+                        <button type="submit" class="btn btn-primary quickpin-decks-submit-btn">
+                            <span class="spinner-border spinner-border-sm me-1 d-none quickpin-decks-spinner" role="status" aria-hidden="true"></span>
+                            <i class="fa fa-save me-1 quickpin-decks-btn-icon" aria-hidden="true"></i>
+                            <span class="quickpin-decks-btn-text">{{#str}} save, block_quickcards {{/str}}</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    {{/iscourse}}
     {{/hasanydecks}}
 </div>
 

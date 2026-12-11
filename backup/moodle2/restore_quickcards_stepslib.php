@@ -61,13 +61,40 @@ class restore_quickcards_block_structure_step extends restore_structure_step {
             return;
         }
 
+        $courseid = (int) $this->task->get_courseid();
+        $timecreated = $this->apply_date_offset($data->timecreated);
+
+        // On same-site restores (e.g. course duplication), reuse the user's existing deck
+        // instead of creating a duplicate deck/cards/reviews, and simply pin it to the restored course.
+        if (
+            $this->task->is_samesite() &&
+            $DB->record_exists('block_quickcards_decks', ['id' => $oldid, 'userid' => $newuserid])
+        ) {
+            if (!$DB->record_exists('block_quickcards_deck_courses', ['deckid' => $oldid, 'courseid' => $courseid])) {
+                $DB->insert_record('block_quickcards_deck_courses', (object) [
+                    'deckid' => $oldid,
+                    'courseid' => $courseid,
+                    'timecreated' => $timecreated,
+                ]);
+            }
+            // Deliberately omit set_mapping('quickcards_deck', ...) so child cards and reviews are not duplicated.
+            return;
+        }
+
         $data->userid = $newuserid;
-        $data->courseid = (int) $this->task->get_courseid();
-        $data->timecreated = $this->apply_date_offset($data->timecreated);
+        $data->timecreated = $timecreated;
         $data->timemodified = $this->apply_date_offset($data->timemodified);
 
-        $newitemid = $DB->insert_record('block_quickcards_decks', $data);
+        $newitemid = (int) $DB->insert_record('block_quickcards_decks', $data);
         $this->set_mapping('quickcards_deck', $oldid, $newitemid);
+
+        if (!$DB->record_exists('block_quickcards_deck_courses', ['deckid' => $newitemid, 'courseid' => $courseid])) {
+            $DB->insert_record('block_quickcards_deck_courses', (object) [
+                'deckid' => $newitemid,
+                'courseid' => $courseid,
+                'timecreated' => $data->timecreated,
+            ]);
+        }
     }
 
     /**

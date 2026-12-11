@@ -44,7 +44,6 @@ $PAGE->set_heading(get_string('mycards', 'block_quickcards'));
 
 $decks = \block_quickcards\manager::get_user_decks($USER->id);
 $stats = \block_quickcards\manager::get_user_stats($USER->id);
-$courses = \block_quickcards\manager::get_user_courses_options($USER->id);
 
 $studyallurl = new \moodle_url('/blocks/quickcards/study.php');
 
@@ -58,8 +57,6 @@ $templatecontext = [
     'totaldue' => $stats['totaldue'],
     'hasdue' => $stats['hasdue'],
     'studyallurl' => $studyallurl->out(false),
-    'courses' => $courses,
-    'hascourses' => !empty($courses),
     'sesskey' => sesskey(),
 ];
 

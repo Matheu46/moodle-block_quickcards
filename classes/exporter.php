@@ -104,7 +104,6 @@ class exporter {
             'deck' => [
                 'name' => $deck->name,
                 'description' => $deck->description ?? '',
-                'descriptionformat' => (int) ($deck->descriptionformat ?? FORMAT_HTML),
             ],
             'cards' => $cards,
         ];

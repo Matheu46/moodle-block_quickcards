@@ -16,7 +16,6 @@
 
 namespace block_quickcards;
 
-use core\output\pix_icon;
 use core\url;
 use core_user\hook\extend_user_menu;
 use core_user\output\user_action_menu\link;

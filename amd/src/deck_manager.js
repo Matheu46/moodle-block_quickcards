@@ -803,7 +803,7 @@ export const init = () => {
                 importCsvCountBadge.classList.remove('d-none');
                 return true;
             }).catch(() => {
-                importCsvCountBadge.textContent = `${count} cards`;
+                importCsvCountBadge.textContent = String(count);
                 importCsvCountBadge.classList.remove('d-none');
             });
         } else {
@@ -1392,7 +1392,7 @@ export const init = () => {
                         importPreviewCount.textContent = label;
                         return true;
                     }).catch(() => {
-                        importPreviewCount.textContent = data.cards.length + ' cards';
+                        importPreviewCount.textContent = String(data.cards.length);
                     });
 
                     if (data.includesprogress) {

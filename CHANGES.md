@@ -2,6 +2,21 @@
 
 All notable changes to **QuickCards** (`block_quickcards`) are documented in this file.
 
+## v1.1.1 (2026-12-23)
+
+### Fixed
+- **Atomic deletions**: Wrapped multi-table deletes in `block_quickcards_delete_deck` and `block_quickcards_delete_card` inside delegated database transactions (`$DB->start_delegated_transaction()`).
+- **Internationalization**: Replaced the hardcoded `0 due` badge in `templates/view.mustache` with the `duecountbadge` language string, and removed hardcoded English fallbacks in `amd/src/deck_manager.js`.
+
+### Changed
+- **API cleanup (`block_quickcards_update_deck`)**: Removed the unused `courseid` parameter and return field from `classes/external/update_deck.php`, as course pinning is managed via `block_quickcards_set_course_decks`.
+- **Documentation**: Clarified in `README.md` that course backups created with user data (`moodle/backup:userinfo`) include personal decks pinned to that course.
+
+### Removed
+- Removed unused v1.0.0 leftovers: `manager::get_user_courses_options()`, the unused `descriptionformat` key in `exporter::export_deck()`, and the unused `core\output\pix_icon` import in `classes/hooks.php`.
+
+---
+
 ## v1.1.0 (2026-12-11)
 
 ### Added

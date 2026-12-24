@@ -74,7 +74,7 @@ final class externallib_test extends advanced_testcase {
         $this->assertEquals((int) $user->id, (int) $deck->userid);
 
         // Update deck.
-        $updateresult = update_deck::execute($deckid, 'Advanced Biology', 'Updated description', 0);
+        $updateresult = update_deck::execute($deckid, 'Advanced Biology', 'Updated description');
         $updateresult = external_api::clean_returnvalue(update_deck::execute_returns(), $updateresult);
 
         $this->assertTrue($updateresult['success']);
@@ -152,7 +152,7 @@ final class externallib_test extends advanced_testcase {
 
         // User B cannot update User A's deck.
         $this->expectException(dml_missing_record_exception::class);
-        update_deck::execute($deckid, 'Hijacked', '', 0);
+        update_deck::execute($deckid, 'Hijacked', '');
     }
 
     /**
@@ -531,7 +531,7 @@ final class externallib_test extends advanced_testcase {
         $this->assertEquals(0, (int) $res5['courseid']);
 
         // Updating deck keeps existing course pins untouched.
-        $updated = update_deck::execute($res1['id'], 'Updated Deck', '', (int) $privatecourse->id);
+        $updated = update_deck::execute($res1['id'], 'Updated Deck', '');
         $this->assertTrue($updated['success']);
         $this->assertTrue($DB->record_exists('block_quickcards_deck_courses', [
             'deckid' => $res1['id'],

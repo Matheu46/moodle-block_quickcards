@@ -41,7 +41,6 @@ class update_deck extends external_api {
             'id' => new external_value(PARAM_INT, 'Deck ID to update.'),
             'name' => new external_value(PARAM_TEXT, 'Deck name.'),
             'description' => new external_value(PARAM_RAW, 'Deck description.', VALUE_DEFAULT, ''),
-            'courseid' => new external_value(PARAM_INT, 'Associated course id or 0 for general.', VALUE_DEFAULT, 0),
         ]);
     }
 
@@ -51,17 +50,15 @@ class update_deck extends external_api {
      * @param int $id Deck ID.
      * @param string $name Deck name.
      * @param string $description Deck description.
-     * @param int $courseid Associated course ID.
      * @return array
      */
-    public static function execute(int $id, string $name, string $description = '', int $courseid = 0): array {
+    public static function execute(int $id, string $name, string $description = ''): array {
         global $DB, $USER;
 
         $params = self::validate_parameters(self::execute_parameters(), [
             'id' => $id,
             'name' => $name,
             'description' => $description,
-            'courseid' => $courseid,
         ]);
 
         $trimmedname = trim($params['name']);
@@ -91,7 +88,6 @@ class update_deck extends external_api {
             'id' => (int) $deck->id,
             'name' => $deck->name,
             'description' => $deck->description,
-            'courseid' => 0,
             'success' => true,
         ];
     }
@@ -106,7 +102,6 @@ class update_deck extends external_api {
             'id' => new external_value(PARAM_INT, 'Deck ID.'),
             'name' => new external_value(PARAM_TEXT, 'Deck name.'),
             'description' => new external_value(PARAM_RAW, 'Deck description.'),
-            'courseid' => new external_value(PARAM_INT, 'Course ID.'),
             'success' => new external_value(PARAM_BOOL, 'Whether update succeeded.'),
         ]);
     }

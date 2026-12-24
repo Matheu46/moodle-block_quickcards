@@ -47,6 +47,7 @@ The block works as a lightweight, context-aware shortcut to your flashcards, whi
 
 ### 🔒 Privacy & Security (GDPR Compliant)
 - **Moodle Privacy API (`core_privacy`)**: Supports full user data export (decks, cards, and review records) and erasure.
+- **Course Backups (`backup/moodle2`)**: Course backups created *with user data* (which require `moodle/backup:userinfo`, typically restricted to managers/administrators) include the full content and SM-2 progress of any personal deck pinned to that course. Backups without user data do not include personal decks. On same-site restores (such as course duplication), existing decks are reused and pinned to the restored course without duplicating cards or review history.
 - **Access Control & Ownership**: Rigorous capability, cohort, and ownership checks (`dml_missing_record_exception` on unauthorized access), plus enrollment/visibility validation on deck-to-course associations to prevent private course name disclosure.
 - **XSS Defense-in-Depth**: Imported JSON and CSV content is sanitized via Moodle's `clean_text()` (HTMLPurifier) on input and rendered through `format_text()` on output, with whitelisted text formats.
 - **Safe Sharing & Exports**: CSV exports neutralize spreadsheet formula injection (`=`, `+`, `-`, `@`, `\t`, `\r`) per OWASP guidelines, and file downloads send `X-Content-Type-Options: nosniff`.

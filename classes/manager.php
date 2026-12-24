@@ -423,32 +423,6 @@ class manager {
     }
 
     /**
-     * Get enrolled courses for current user (for deck association select).
-     *
-     * @param int $userid User ID.
-     * @return array
-     */
-    public static function get_user_courses_options(int $userid): array {
-        global $CFG;
-        require_once($CFG->dirroot . '/lib/enrollib.php');
-
-        $context = \context_system::instance();
-        $courses = enrol_get_all_users_courses($userid, true, 'id, fullname, shortname');
-        $options = [];
-        foreach ($courses as $c) {
-            if ((int) $c->id === (int) SITEID) {
-                continue;
-            }
-            $options[] = [
-                'id' => (int) $c->id,
-                'fullname' => format_string($c->fullname, true, ['context' => $context]),
-            ];
-        }
-
-        return $options;
-    }
-
-    /**
      * Validate that a user is allowed to associate a deck with the given course ID.
      *
      * Prevents information disclosure of private or unenrolled course names via arbitrary course IDs.

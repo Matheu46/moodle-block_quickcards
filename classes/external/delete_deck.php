@@ -66,6 +66,8 @@ class delete_deck extends external_api {
 
         $deck = $DB->get_record('block_quickcards_decks', ['id' => $params['id'], 'userid' => $USER->id], '*', MUST_EXIST);
 
+        $transaction = $DB->start_delegated_transaction();
+
         // Delete reviews for cards in this deck.
         $cardids = $DB->get_fieldset_select(
             'block_quickcards_cards',
@@ -87,6 +89,8 @@ class delete_deck extends external_api {
 
         // Delete the deck itself.
         $DB->delete_records('block_quickcards_decks', ['id' => $deck->id, 'userid' => $USER->id]);
+
+        $transaction->allow_commit();
 
         return [
             'id' => (int) $deck->id,

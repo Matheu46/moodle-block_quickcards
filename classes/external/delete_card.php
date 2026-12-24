@@ -66,11 +66,15 @@ class delete_card extends external_api {
 
         $card = $DB->get_record('block_quickcards_cards', ['id' => $params['id'], 'userid' => $USER->id], '*', MUST_EXIST);
 
+        $transaction = $DB->start_delegated_transaction();
+
         // Delete associated review record.
         $DB->delete_records('block_quickcards_reviews', ['cardid' => $card->id, 'userid' => $USER->id]);
 
         // Delete the card.
         $DB->delete_records('block_quickcards_cards', ['id' => $card->id, 'userid' => $USER->id]);
+
+        $transaction->allow_commit();
 
         return [
             'id' => (int) $card->id,
